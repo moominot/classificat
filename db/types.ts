@@ -149,6 +149,8 @@ export interface SwissConfig {
   seedingCriteria: SeedingCriterion[];
   scope: 'all' | 'intra_tag';
   tagIds: string[];
+  /** Apila la classificació general per aquestes etiquetes. Sense valor = sí (fases d'abans de l'opció). */
+  stackStandings?: boolean;
   entryExclusions: EntryPairExclusion[];
 }
 
@@ -156,6 +158,8 @@ export interface SwissFideConfig {
   method: 'swiss_fide';
   scope: 'all' | 'intra_tag';
   tagIds: string[];
+  /** Apila la classificació general per aquestes etiquetes. Sense valor = sí (fases d'abans de l'opció). */
+  stackStandings?: boolean;
   carryStandingsFromPhaseIds: string[];
   expectedRounds?: number;
   entryExclusions: EntryPairExclusion[];
@@ -165,6 +169,8 @@ export interface RoundRobinConfig {
   method: 'round_robin';
   scope: 'all' | 'intra_tag' | 'inter_tag';
   tagIds: string[];
+  /** Apila la classificació general per aquestes etiquetes. Sense valor = sí (fases d'abans de l'opció). */
+  stackStandings?: boolean;
   doubleRound: boolean;
   tagExclusions: TagPairExclusion[];
   /**
@@ -199,6 +205,8 @@ export interface KingOfTheHillConfig {
   carryStandingsFromPhaseIds: string[];
   scope: 'all' | 'intra_tag';
   tagIds: string[];
+  /** Apila la classificació general per aquestes etiquetes. Sense valor = sí (fases d'abans de l'opció). */
+  stackStandings?: boolean;
   entryExclusions: EntryPairExclusion[];
 }
 

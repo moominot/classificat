@@ -176,6 +176,21 @@ function PuntuacioPicker({ value, onChange }: { value: PuntuacioState; onChange:
 }
 
 /** Si la classificació de la fase compta també les rondes obertes o només les tancades. */
+/** Només té sentit quan la fase aparella per etiqueta. */
+function ApilaPerEtiqueta({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex items-start gap-2 cursor-pointer">
+      <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} className="mt-1 accent-current text-accent" />
+      <span>
+        <span className="block text-sm font-medium text-ink">Separar la classificació per etiqueta</span>
+        <span className="block text-xs text-ink-3">
+          Si no es marca, els aparellaments són per etiqueta però la classificació és una sola llista.
+        </span>
+      </span>
+    </label>
+  );
+}
+
 function ModeClassificacio({ value, onChange }: { value: boolean; onChange: (live: boolean) => void }) {
   return (
     <div>
@@ -815,7 +830,22 @@ function EditarFaseForm({
   const [kothCarry, setKothCarry] = useState<string[]>(kothConfig?.carryStandingsFromPhaseIds ?? []);
   const [kothExclusions, setKothExclusions] = useState<EntryPairExclusion[]>(kothConfig?.entryExclusions ?? []);
 
+  const [apila, setApila] = useState<boolean>(
+    (fase.config as { stackStandings?: boolean }).stackStandings ?? true
+  );
+  const scopeActual =
+    fase.method === 'swiss_fide' ? swissFideScope
+    : fase.method === 'swiss' ? swissScope
+    : fase.method === 'round_robin' ? rrScope
+    : fase.method === 'king_of_the_hill' ? kothScope
+    : 'all';
+
   function buildConfig(): PhaseConfig {
+    const base = buildConfigBase();
+    return base.method === 'manual' ? base : ({ ...base, stackStandings: apila } as PhaseConfig);
+  }
+
+  function buildConfigBase(): PhaseConfig {
     if (fase.method === 'swiss_fide') {
       return {
         method: 'swiss_fide',
@@ -1028,6 +1058,7 @@ function EditarFaseForm({
       )}
 
       <ModeClassificacio value={standingsLive} onChange={setStandingsLive} />
+      {scopeActual !== 'all' && <ApilaPerEtiqueta value={apila} onChange={setApila} />}
 
       <PuntuacioPicker value={puntuacio} onChange={setPuntuacio} />
 
@@ -1096,7 +1127,20 @@ function NovaFaseForm({
     ? Math.max(...fases.map(f => f.endRound)) + 1
     : 1;
 
+  const [apila, setApila] = useState(false);
+  const scopeActual =
+    metode === 'swiss_fide' ? swissFideScope
+    : metode === 'swiss' ? swissScope
+    : metode === 'round_robin' ? rrScope
+    : metode === 'king_of_the_hill' ? kothScope
+    : 'all';
+
   function buildConfig(): PhaseConfig {
+    const base = buildConfigBase();
+    return base.method === 'manual' ? base : ({ ...base, stackStandings: apila } as PhaseConfig);
+  }
+
+  function buildConfigBase(): PhaseConfig {
     if (metode === 'swiss_fide') {
       return {
         method: 'swiss_fide',
@@ -1308,6 +1352,7 @@ function NovaFaseForm({
       )}
 
       <ModeClassificacio value={standingsLive} onChange={setStandingsLive} />
+      {scopeActual !== 'all' && <ApilaPerEtiqueta value={apila} onChange={setApila} />}
 
       <PuntuacioPicker value={puntuacio} onChange={setPuntuacio} />
 

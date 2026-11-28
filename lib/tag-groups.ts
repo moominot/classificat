@@ -26,6 +26,8 @@ export function standingsGroupTagIds(phase: { config: PhaseConfig; isComplete: b
   if (phase.isComplete && config.method === 'round_robin' && config.resultTagIds?.length) {
     return config.resultTagIds;
   }
+  // L'admin pot aparellar per etiqueta i voler, tanmateix, una sola llista.
+  if ('stackStandings' in config && config.stackStandings === false) return [];
   return phaseGroupTagIds(config);
 }
 
