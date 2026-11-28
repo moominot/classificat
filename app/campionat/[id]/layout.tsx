@@ -61,7 +61,7 @@ export default async function CampionatLayout({
       <div className="lg:flex lg:gap-6 lg:items-start">
         {canManage && <ConfigSidebar id={id} />}
         <div className="flex-1 min-w-0 space-y-5">
-          <NavTabs id={id} />
+          <NavTabs id={id} acabat={tournament.status === 'finished'} />
           {children}
         </div>
       </div>

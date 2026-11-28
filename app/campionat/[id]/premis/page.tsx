@@ -1,20 +1,17 @@
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { questionDefinitions, rounds } from '@/db/schema';
+import { rounds, tournaments } from '@/db/schema';
 import { canManageTournament, getCurrentAccount } from '@/lib/authz';
-import { loadMetricHistory, loadTags, type MetricHistoryRow } from '@/lib/db-helpers';
+import { loadMetricHistory, type MetricHistoryRow } from '@/lib/db-helpers';
 import {
   computePrizes,
-  DEFAULT_SETTING,
   GENERAL_KEY,
-  GENERAL_PLACES,
-  orderKeys,
   type PrizeInput,
   type RankedEntry,
 } from '@/lib/prizes';
-import { getPrizesConfig } from '@/lib/prizes-store';
+import { loadPrizeItems } from '@/lib/prizes-store';
 import { loadStandings } from '@/lib/standings-service';
-import PremisClient, { type PremiConfig } from './PremisClient';
+import PremisClient from './PremisClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,13 +28,17 @@ export default async function PremisPage({ params }: { params: Promise<{ id: str
   const account = await getCurrentAccount();
   const canManage = account ? await canManageTournament(account, id) : false;
 
-  const [vista, preguntes, etiquetes, config, totesRondes] = await Promise.all([
+  const [vista, { items, metriques, etiquetes }, totesRondes, [torneig]] = await Promise.all([
     loadStandings(id, { canManage }),
-    db.select().from(questionDefinitions).where(eq(questionDefinitions.tournamentId, id)).orderBy(asc(questionDefinitions.order)),
-    loadTags(id),
-    getPrizesConfig(id),
+    loadPrizeItems(id),
     db.select({ status: rounds.status }).from(rounds).where(eq(rounds.tournamentId, id)),
+    db.select({ status: tournaments.status }).from(tournaments).where(eq(tournaments.id, id)),
   ]);
+
+  // Els premis es publiquen amb el campionat acabat; qui gestiona el pot veure abans.
+  if (torneig?.status !== 'finished' && !canManage) {
+    return <p className="text-sm text-ink-3 text-center py-20">Els premis es publicaran quan el campionat s&apos;hagi acabat.</p>;
+  }
 
   if (!vista.visible) {
     return <p className="text-sm text-ink-3 text-center py-20">La classificació encara no està publicada.</p>;
@@ -45,15 +46,6 @@ export default async function PremisPage({ params }: { params: Promise<{ id: str
 
   const jugades = vista.standings.filter((s) => s.gamesPlayed > 0);
   const provisional = totesRondes.length === 0 || totesRondes.some((r) => r.status !== 'closed');
-
-  // Totes les classificacions que poden tenir premi, de més a menys importància.
-  const metriques = preguntes.filter((q) => q.showInRanking && q.aggregate !== 'none');
-  const candidats = [
-    ...metriques.map((q) => ({ key: `q:${q.key}`, label: q.label, tipus: 'pregunta' as const })),
-    ...etiquetes.map((t) => ({ key: `t:${t.id}`, label: `Etiqueta ${t.name}`, tipus: 'etiqueta' as const })),
-  ];
-  const ordre = orderKeys(candidats.map((c) => c.key), config.order);
-  const candidatPerKey = new Map(candidats.map((c) => [c.key, c]));
 
   // Les classificacions de cada premi.
   const rankings = new Map<string, RankedEntry[]>();
@@ -95,15 +87,6 @@ export default async function PremisPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  const items: PremiConfig[] = [
-    { key: GENERAL_KEY, label: 'Classificació general', tipus: 'general', enabled: true, accumulable: true, places: GENERAL_PLACES },
-    ...ordre.map((key) => {
-      const c = candidatPerKey.get(key)!;
-      const s = config.settings[key] ?? DEFAULT_SETTING;
-      return { key, label: c.label, tipus: c.tipus, enabled: s.enabled, accumulable: s.accumulable, places: s.places };
-    }),
-  ];
-
   const resultats = computePrizes(
     items
       .filter((i) => i.enabled)
@@ -116,5 +99,15 @@ export default async function PremisPage({ params }: { params: Promise<{ id: str
       }))
   );
 
-  return <PremisClient tournamentId={id} canManage={canManage} items={items} resultats={resultats} provisional={provisional} hiHaClassificacio={jugades.length > 0} />;
+  return (
+    <div className="space-y-4">
+      {torneig?.status !== 'finished' && (
+        <p className="text-xs text-ink-3 bg-surface-2 border border-border rounded-lg px-3 py-2">
+          Només ho veus tu: el campionat encara no està acabat, així que els jugadors no veuen aquesta pestanya.
+          Els premis es configuren a Ajustos.
+        </p>
+      )}
+      <PremisClient resultats={resultats} provisional={provisional} hiHaClassificacio={jugades.length > 0} />
+    </div>
+  );
 }

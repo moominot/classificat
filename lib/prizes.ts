@@ -26,6 +26,16 @@ export interface PrizesConfig {
   settings: Record<string, PrizeSetting>;
 }
 
+/** Un premi possible, tal com es llista a Ajustos (de més a menys importància). */
+export interface PrizeItem {
+  key: string;
+  label: string;
+  tipus: 'general' | 'pregunta' | 'etiqueta';
+  enabled: boolean;
+  accumulable: boolean;
+  places: number;
+}
+
 export const DEFAULT_SETTING: PrizeSetting = { enabled: false, accumulable: false, places: 1 };
 
 /** Descarta el que no té sentit: claus repetides, places fora de rang, etc. */
