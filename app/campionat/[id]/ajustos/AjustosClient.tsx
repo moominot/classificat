@@ -1,8 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import ConfigPremis from './ConfigPremis';
-import type { PrizeItem } from '@/lib/prizes';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -66,7 +64,6 @@ export default function AjustosClient({
   cartell,
   imatgeFons,
   colorTema,
-  premis,
 }: {
   tournamentId: string;
   nom: string;
@@ -81,7 +78,6 @@ export default function AjustosClient({
   pendentsCompten: PresencePendingAs;
   preguntaPresencia: boolean;
   diferenciaBye: number;
-  premis: PrizeItem[];
 }) {
   return (
     <div className="space-y-6 max-w-3xl">
@@ -106,12 +102,6 @@ export default function AjustosClient({
       <Bye tournamentId={tournamentId} diferenciaBye={diferenciaBye} />
       <PublicacioRondes tournamentId={tournamentId} visibilitat={visibilitat} />
       <PresenciaRondes tournamentId={tournamentId} pendentsCompten={pendentsCompten} preguntaPresencia={preguntaPresencia} />
-      <Grup
-        titol="Premis"
-        descripcio="De més a menys importància. Un premi no acumulable salta qui ja n'ha guanyat un de major (queda indicat com a exclòs). La pestanya Premis només es mostra als jugadors quan el campionat és acabat."
-      >
-        <ConfigPremis tournamentId={tournamentId} items={premis} />
-      </Grup>
       <Administradors tournamentId={tournamentId} currentAccountId={currentAccountId} />
       <Plantilles tournamentId={tournamentId} nom={nom} />
       <CopiaSwissPerfect tournamentId={tournamentId} />

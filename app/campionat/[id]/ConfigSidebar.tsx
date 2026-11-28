@@ -8,6 +8,7 @@ export const CONFIG_LINKS = [
   { key: 'etiquetes', label: 'Etiquetes' },
   { key: 'fases', label: 'Fases' },
   { key: 'preguntes', label: 'Preguntes' },
+  { key: 'config-premis', label: 'Premis' },
   { key: 'barruf', label: 'BARRUF' },
   { key: 'ajustos', label: 'Ajustos' },
 ];

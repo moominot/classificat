@@ -4,7 +4,6 @@ import { db } from '@/db';
 import { tournaments } from '@/db/schema';
 import { DEFAULT_VISIBILITY } from '@/db/types';
 import { canManageTournament, getCurrentAccount } from '@/lib/authz';
-import { loadPrizeItems } from '@/lib/prizes-store';
 import AjustosClient from './AjustosClient';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +17,6 @@ export default async function AjustosPage({ params }: { params: Promise<{ id: st
 
   const [tournament] = await db.select().from(tournaments).where(eq(tournaments.id, id));
   if (!tournament) notFound();
-  const { items: premis } = await loadPrizeItems(id);
 
   return (
     <AjustosClient
@@ -28,7 +26,6 @@ export default async function AjustosPage({ params }: { params: Promise<{ id: st
       estat={tournament.status}
       visibilitat={tournament.visibility ?? DEFAULT_VISIBILITY}
       currentAccountId={account.id}
-      premis={premis}
       pendentsCompten={tournament.presencePendingAs}
       preguntaPresencia={tournament.askPresence}
       diferenciaBye={tournament.byeSpread}

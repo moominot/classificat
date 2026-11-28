@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
 /** Pantalles de configuració: res hi canvia pel seu compte i refrescar-les molestaria. */
-const SENSE_REFRESC = ['/fases', '/preguntes', '/etiquetes', '/barruf', '/ajustos'];
+const SENSE_REFRESC = ['/fases', '/preguntes', '/config-premis', '/etiquetes', '/barruf', '/ajustos'];
 
 /**
  * Perquè qui gestiona la competició vegi els canvis (resultats, presències)
