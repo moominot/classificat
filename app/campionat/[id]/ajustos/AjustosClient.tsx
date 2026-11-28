@@ -79,33 +79,69 @@ export default function AjustosClient({
   preguntaPresencia: boolean;
   diferenciaBye: number;
 }) {
+  const [seccio, setSeccio] = useState<'identitat' | 'regles' | 'gestio'>('identitat');
+  const SECCIONS = [
+    { id: 'identitat', label: 'Identitat' },
+    { id: 'regles', label: 'Regles i publicació' },
+    { id: 'gestio', label: 'Gestió' },
+  ] as const;
+
   return (
     <div className="space-y-6 max-w-3xl">
-      <General tournamentId={tournamentId} nom={nom} adrecaCurta={adrecaCurta} estat={estat} />
-      <Informacio tournamentId={tournamentId} infoPublica={infoPublica} />
-      <ColorTema tournamentId={tournamentId} inicial={colorTema} />
-      <ImatgeCampionat
-        tournamentId={tournamentId}
-        kind="poster"
-        inicial={cartell}
-        titol="Cartell"
-        descripcio="Es mostra a l'inici del campionat. JPG, PNG o WebP, fins a 8 MB."
-      />
-      <ImatgeCampionat
-        tournamentId={tournamentId}
-        kind="background"
-        inicial={imatgeFons}
-        titol="Imatge de fons"
-        descripcio="Va molt atenuada darrere de totes les pàgines del campionat. Si no n'hi poses cap, hi fa de fons el cartell."
-      />
-      <ClassificacioPublica tournamentId={tournamentId} visibilitat={visibilitat} />
-      <Bye tournamentId={tournamentId} diferenciaBye={diferenciaBye} />
-      <PublicacioRondes tournamentId={tournamentId} visibilitat={visibilitat} />
-      <PresenciaRondes tournamentId={tournamentId} pendentsCompten={pendentsCompten} preguntaPresencia={preguntaPresencia} />
-      <Administradors tournamentId={tournamentId} currentAccountId={currentAccountId} />
-      <Plantilles tournamentId={tournamentId} nom={nom} />
-      <CopiaSwissPerfect tournamentId={tournamentId} />
-      <ZonaPerill tournamentId={tournamentId} nom={nom} />
+      <nav className="flex gap-1.5 overflow-x-auto" aria-label="Seccions dels ajustos">
+        {SECCIONS.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            onClick={() => setSeccio(x.id)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              seccio === x.id ? 'bg-accent text-surface' : 'bg-surface-2 text-ink-2 hover:text-ink'
+            }`}
+          >
+            {x.label}
+          </button>
+        ))}
+      </nav>
+
+      {seccio === 'identitat' && (
+        <>
+          <General tournamentId={tournamentId} nom={nom} adrecaCurta={adrecaCurta} estat={estat} />
+          <Informacio tournamentId={tournamentId} infoPublica={infoPublica} />
+          <ColorTema tournamentId={tournamentId} inicial={colorTema} />
+          <ImatgeCampionat
+            tournamentId={tournamentId}
+            kind="poster"
+            inicial={cartell}
+            titol="Cartell"
+            descripcio="Es mostra a l'inici del campionat. JPG, PNG o WebP, fins a 8 MB."
+          />
+          <ImatgeCampionat
+            tournamentId={tournamentId}
+            kind="background"
+            inicial={imatgeFons}
+            titol="Imatge de fons"
+            descripcio="Va molt atenuada darrere de totes les pàgines del campionat. Si no n'hi poses cap, hi fa de fons el cartell."
+          />
+        </>
+      )}
+
+      {seccio === 'regles' && (
+        <>
+          <ClassificacioPublica tournamentId={tournamentId} visibilitat={visibilitat} />
+          <Bye tournamentId={tournamentId} diferenciaBye={diferenciaBye} />
+          <PublicacioRondes tournamentId={tournamentId} visibilitat={visibilitat} />
+          <PresenciaRondes tournamentId={tournamentId} pendentsCompten={pendentsCompten} preguntaPresencia={preguntaPresencia} />
+        </>
+      )}
+
+      {seccio === 'gestio' && (
+        <>
+          <Administradors tournamentId={tournamentId} currentAccountId={currentAccountId} />
+          <Plantilles tournamentId={tournamentId} nom={nom} />
+          <CopiaSwissPerfect tournamentId={tournamentId} />
+          <ZonaPerill tournamentId={tournamentId} nom={nom} />
+        </>
+      )}
     </div>
   );
 }

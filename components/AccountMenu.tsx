@@ -73,7 +73,7 @@ export default function AccountMenu({ displayName, role }: { displayName: string
             )}
             {(role === 'superadmin' || role === 'admin') && (
               <Link href="/configuracio" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-sm text-ink-2 hover:bg-surface-2 transition-colors">
-                Configuració
+                Servidor
               </Link>
             )}
           </nav>

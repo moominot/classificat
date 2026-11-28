@@ -25,7 +25,7 @@ export async function POST(_req: Request, { params }: Params) {
     return NextResponse.json({ error: "No s'ha pogut contactar amb el BARRUF" }, { status: 502 });
   }
   if (!registre) {
-    return NextResponse.json({ error: 'La connexió amb el BARRUF no està configurada (Configuració)' }, { status: 503 });
+    return NextResponse.json({ error: 'La connexió amb el BARRUF no està configurada (menú del compte → Servidor)' }, { status: 503 });
   }
 
   const perNumero = new Map(registre.map((j) => [j.numero, j]));

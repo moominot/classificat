@@ -21,7 +21,10 @@ export default function NavTabs({ id, acabat = false }: { id: string; acabat?: b
   // Al mòbil no hi ha panell lateral: la configuració hi és darrere d'una
   // única pestanya amb una roda dentada, que obre el mateix menú com a
   // calaix. A partir de `lg` el panell és a la dreta (vegeu ConfigSidebar).
-  const contingut = acabat || canManage ? [...CONTENT_TABS, { key: 'premis', label: 'Premis' }] : CONTENT_TABS;
+  const base = canManage
+    ? [...CONTENT_TABS.slice(0, 2), { key: 'etiquetes', label: 'Etiquetes' }, ...CONTENT_TABS.slice(2)]
+    : CONTENT_TABS;
+  const contingut = acabat || canManage ? [...base, { key: 'premis', label: 'Premis' }] : base;
   const configActiva = CONFIG_LINKS.some((l) => pathname.startsWith(`/campionat/${id}/${l.key}`));
   const [calaixObert, setCalaixObert] = useState(false);
   useEffect(() => setCalaixObert(false), [pathname]);

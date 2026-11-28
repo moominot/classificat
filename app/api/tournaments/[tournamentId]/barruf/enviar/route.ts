@@ -20,7 +20,7 @@ export async function POST(req: Request, { params }: Params) {
   const config = await getBarrufConfig();
   if (!config) {
     return NextResponse.json(
-      { error: "La connexió amb el BARRUF no està configurada (Configuració)" },
+      { error: "La connexió amb el BARRUF no està configurada (menú del compte → Servidor)" },
       { status: 503 }
     );
   }

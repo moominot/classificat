@@ -5,10 +5,9 @@ import Link from 'next/link';
 
 /** Seccions de configuració: es toquen un cop i prou, no cal que ocupin la barra de dalt a l'escriptori. */
 export const CONFIG_LINKS = [
-  { key: 'etiquetes', label: 'Etiquetes' },
   { key: 'fases', label: 'Fases' },
-  { key: 'preguntes', label: 'Preguntes' },
-  { key: 'config-premis', label: 'Premis' },
+  { key: 'preguntes', label: 'Formulari resultats' },
+  { key: 'config-premis', label: 'Configura premis' },
   { key: 'barruf', label: 'BARRUF' },
   { key: 'ajustos', label: 'Ajustos' },
 ];

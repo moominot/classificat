@@ -131,8 +131,8 @@ export default function ConfiguracioClient({
   return (
     <div className="space-y-5 max-w-xl">
       <div>
-        <h1 className="font-display text-xl font-bold text-ink">Configuració</h1>
-        <p className="text-sm text-ink-3 mt-1">Ajustos d&apos;abast general de l&apos;aplicació.</p>
+        <h1 className="font-display text-xl font-bold text-ink">Servidor</h1>
+        <p className="text-sm text-ink-3 mt-1">Ajustos de tota l&apos;aplicació (no d&apos;un campionat): connexió amb el BARRUF i còpia de seguretat.</p>
       </div>
 
       {isSuperadmin && (

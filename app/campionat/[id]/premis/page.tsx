@@ -104,7 +104,7 @@ export default async function PremisPage({ params }: { params: Promise<{ id: str
       {torneig?.status !== 'finished' && (
         <p className="text-xs text-ink-3 bg-surface-2 border border-border rounded-lg px-3 py-2">
           Premiats provisionals: el campionat encara no està acabat, així que els jugadors no veuen aquesta pestanya.
-          Els premis es configuren a Configuració → Premis.
+          Els premis es configuren a Configuració → Configura premis.
         </p>
       )}
       <PremisClient resultats={resultats} provisional={provisional} hiHaClassificacio={jugades.length > 0} />

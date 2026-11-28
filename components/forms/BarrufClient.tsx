@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import ActualitzaBarruf from './ActualitzaBarruf';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -96,6 +97,17 @@ export default function BarrufClient({ tournamentId }: { tournamentId: string })
           Envia els resultats d&apos;aquest campionat perquè un gestor del BARRUF els revisi i els importi.
         </p>
       </div>
+
+      <Card>
+        <CardHeader><CardTitle>Nivell BARRUF dels jugadors</CardTitle></CardHeader>
+        <p className="text-sm text-ink-3 mb-3">
+          Actualitza el nivell i el club de tots els jugadors des del registre del BARRUF. Qui encara no hi està
+          vinculat es cerca pel nom (només si hi ha una única coincidència).
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <ActualitzaBarruf tournamentId={tournamentId} />
+        </div>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>Estat actual</CardTitle></CardHeader>
