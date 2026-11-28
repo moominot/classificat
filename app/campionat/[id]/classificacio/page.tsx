@@ -343,10 +343,10 @@ export default async function ClassificacioPage({
   return (
     <div className="space-y-4">
       {esAdmin && (
-        <div className="flex items-center gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <Link href={hrefFor({ v: null })} className={pillClass(!veureComJugador)}>Vista d&apos;administrador</Link>
           <Link href={hrefFor({ v: 'jugador' })} className={pillClass(veureComJugador)}>Vista de jugador</Link>
-          <Link href={`/campionat/${id}/projector`} target="_blank" className={`${pillClass(false)} ml-auto`}>Projector ⛶</Link>
+          <Link href={`/campionat/${id}/projector`} target="_blank" className={`${pillClass(false)} sm:ml-auto`}>Projector ⛶</Link>
           <Link href={`/campionat/${id}/projector/control`} className={pillClass(false)}>Comandament</Link>
         </div>
       )}
