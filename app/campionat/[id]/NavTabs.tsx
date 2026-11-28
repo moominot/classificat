@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useCanManage } from '@/components/ViewerContext';
@@ -17,16 +18,18 @@ const CONTENT_TABS = [
 export default function NavTabs({ id, acabat = false }: { id: string; acabat?: boolean }) {
   const pathname = usePathname();
   const canManage = useCanManage();
-  // Al mòbil no hi ha panell lateral: la configuració s'afegeix a la mateixa
-  // barra, que ja llisca. A partir de `lg` es pot amagar, perquè viu al
-  // ConfigSidebar (vegeu campionat/[id]/layout.tsx).
+  // Al mòbil no hi ha panell lateral: la configuració hi és darrere d'una
+  // única pestanya amb una roda dentada, que obre el mateix menú com a
+  // calaix. A partir de `lg` el panell és a la dreta (vegeu ConfigSidebar).
   const contingut = acabat || canManage ? [...CONTENT_TABS, { key: 'premis', label: 'Premis' }] : CONTENT_TABS;
-  const tabs = canManage ? [...contingut, ...CONFIG_LINKS] : contingut;
-  const configKeys = new Set(CONFIG_LINKS.map((l) => l.key));
+  const configActiva = CONFIG_LINKS.some((l) => pathname.startsWith(`/campionat/${id}/${l.key}`));
+  const [calaixObert, setCalaixObert] = useState(false);
+  useEffect(() => setCalaixObert(false), [pathname]);
 
   return (
+    <>
     <nav className="sticky top-12 z-10 bg-bg flex gap-6 border-b border-border overflow-x-auto">
-      {tabs.map((tab) => {
+      {contingut.map((tab) => {
         const href = tab.key === '' ? `/campionat/${id}` : `/campionat/${id}/${tab.key}`;
         // "Inici" és un prefix de totes les altres pestanyes: cal comparació
         // exacta perquè no quedi marcada com a activa a cada pàgina.
@@ -37,7 +40,6 @@ export default function NavTabs({ id, acabat = false }: { id: string; acabat?: b
             href={href}
             className={`
               py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors
-              ${configKeys.has(tab.key) ? 'lg:hidden' : ''}
               ${active ? 'border-accent text-ink font-semibold' : 'border-transparent text-ink-3 hover:text-ink-2'}
             `}
           >
@@ -45,6 +47,52 @@ export default function NavTabs({ id, acabat = false }: { id: string; acabat?: b
           </Link>
         );
       })}
+      {canManage && (
+        <button
+          type="button"
+          onClick={() => setCalaixObert(true)}
+          aria-label="Configuració"
+          title="Configuració"
+          className={`lg:hidden ml-auto py-3 pl-2 border-b-2 transition-colors ${
+            configActiva ? 'border-accent text-ink' : 'border-transparent text-ink-3 hover:text-ink-2'
+          }`}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      )}
     </nav>
+    {canManage && calaixObert && (
+      <div className="lg:hidden fixed inset-0 z-50 flex" role="dialog" aria-label="Configuració">
+        <aside className="w-64 max-w-[80%] bg-surface border-r border-border p-4 overflow-y-auto shadow-xl">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs font-semibold text-ink-3 uppercase tracking-wide">Configuració</p>
+            <button type="button" onClick={() => setCalaixObert(false)} aria-label="Tanca" className="p-1 text-ink-3 hover:text-ink">✕</button>
+          </div>
+          <div className="space-y-0.5">
+            {CONFIG_LINKS.map((link) => {
+              const href = `/campionat/${id}/${link.key}`;
+              const active = pathname.startsWith(href);
+              return (
+                <Link
+                  key={link.key}
+                  href={href}
+                  onClick={() => setCalaixObert(false)}
+                  className={`block px-2.5 py-2 rounded-lg text-sm transition-colors ${
+                    active ? 'bg-accent-tint text-accent-ink font-medium' : 'text-ink-2 hover:bg-surface-2'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </div>
+        </aside>
+        <button type="button" aria-label="Tanca" className="flex-1 bg-black/40" onClick={() => setCalaixObert(false)} />
+      </div>
+    )}
+    </>
   );
 }
