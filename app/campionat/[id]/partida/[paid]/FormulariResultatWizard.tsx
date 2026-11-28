@@ -246,6 +246,11 @@ export default function FormulariResultatWizard({
 
   return (
     <Card padding={false}>
+      {step === confirmStepIndex && (
+        <p className="rounded-t-2xl bg-accent-tint border-b border-accent px-5 py-3 text-sm font-medium text-accent-ink">
+          Encara no s&apos;ha desat res: prem <strong>Confirma el resultat</strong> perquè quedi registrat.
+        </p>
+      )}
       <div className="px-5 pt-5">
         <div className="flex items-center justify-between text-xs text-ink-3 mb-2">
           <span>
@@ -290,12 +295,6 @@ export default function FormulariResultatWizard({
         )}
 
         {error && <p className="text-sm text-loss mt-4">{error}</p>}
-
-        {step === confirmStepIndex && (
-          <p className="mt-4 rounded-xl bg-accent-tint border border-accent px-3 py-2 text-sm font-medium text-accent-ink">
-            Encara no s&apos;ha desat res: prem <strong>Confirma el resultat</strong> perquè quedi registrat.
-          </p>
-        )}
       </div>
 
       {/* Sempre visible: enganxada a baix de la pantalla, també amb el teclat obert. */}
