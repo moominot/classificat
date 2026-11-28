@@ -13,14 +13,14 @@ const CONTENT_TABS = [
   { key: 'classificacio', label: 'Classificació' },
 ];
 
-/** «Premis» només surt amb el campionat acabat (Ajustos → Estat). */
+/** «Premis»: als jugadors només amb el campionat acabat (Ajustos → Estat); qui gestiona el veu sempre, amb premiats provisionals. */
 export default function NavTabs({ id, acabat = false }: { id: string; acabat?: boolean }) {
   const pathname = usePathname();
   const canManage = useCanManage();
   // Al mòbil no hi ha panell lateral: la configuració s'afegeix a la mateixa
   // barra, que ja llisca. A partir de `lg` es pot amagar, perquè viu al
   // ConfigSidebar (vegeu campionat/[id]/layout.tsx).
-  const contingut = acabat ? [...CONTENT_TABS, { key: 'premis', label: 'Premis' }] : CONTENT_TABS;
+  const contingut = acabat || canManage ? [...CONTENT_TABS, { key: 'premis', label: 'Premis' }] : CONTENT_TABS;
   const tabs = canManage ? [...contingut, ...CONFIG_LINKS] : contingut;
   const configKeys = new Set(CONFIG_LINKS.map((l) => l.key));
 

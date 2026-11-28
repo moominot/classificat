@@ -103,7 +103,7 @@ export default async function PremisPage({ params }: { params: Promise<{ id: str
     <div className="space-y-4">
       {torneig?.status !== 'finished' && (
         <p className="text-xs text-ink-3 bg-surface-2 border border-border rounded-lg px-3 py-2">
-          Només ho veus tu: el campionat encara no està acabat, així que els jugadors no veuen aquesta pestanya.
+          Premiats provisionals: el campionat encara no està acabat, així que els jugadors no veuen aquesta pestanya.
           Els premis es configuren a Ajustos.
         </p>
       )}
