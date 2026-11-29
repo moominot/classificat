@@ -7,7 +7,7 @@ import Input from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { readError } from '@/lib/http';
 import PhotoStep, { type OcrParticipantFields } from '@/components/forms/PhotoStep';
-import { TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
+import { checkBoardGrid, GRID_SIZE, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
 
 export interface QuestionDef {
   id: string;
@@ -475,7 +475,7 @@ function QuestionStep({
                 }}
               />
             )}
-            {question.key === 'board_image' && boardCheck && <BoardCheckView check={boardCheck} />}
+            {question.key === 'board_image' && boardCheck && <BoardCheckView check={boardCheck} onChange={onBoardCheck} />}
           </ParticipantCard>
         );
       })}
@@ -484,7 +484,7 @@ function QuestionStep({
 }
 
 /** Resultat de comptar les fitxes del tauler amb la distribució oficial; informatiu, no bloqueja. */
-function BoardCheckView({ check }: { check: BoardCheck }) {
+function BoardCheckView({ check, onChange }: { check: BoardCheck; onChange: (check: BoardCheck) => void }) {
   const lletres = Object.keys(TILE_DISTRIBUTION).filter((t) => (check.counts[t] ?? 0) > 0);
   return (
     <div className="mt-3 space-y-2 text-sm">
@@ -515,6 +515,34 @@ function BoardCheckView({ check }: { check: BoardCheck }) {
         <p className="text-xs text-loss">Lletres que no existeixen al joc: {check.unknown.join(', ')}.</p>
       )}
       {check.note && <p className="text-xs text-ink-3">Nota de Claude: {check.note}</p>}
+      {check.grid && (
+        <details className="text-xs text-ink-3" open={check.problems.length > 0}>
+          <summary className="cursor-pointer">Tauler llegit per Claude (corregeix-ne les caselles)</summary>
+          <p className="mt-1">Buit = sense fitxa · ? = escarràs · L·L i NY són una sola fitxa. El recompte s&apos;actualitza en editar.</p>
+          <div className="mt-2 overflow-x-auto">
+            <div className="inline-grid gap-px bg-border p-px" style={{ gridTemplateColumns: `repeat(${GRID_SIZE}, 2rem)` }}>
+              {check.grid.flatMap((fila, r) =>
+                fila.map((cel, c) => (
+                  <input
+                    key={`${r}-${c}`}
+                    value={cel}
+                    maxLength={3}
+                    aria-label={`Fila ${r + 1}, columna ${c + 1}`}
+                    onChange={(e) => {
+                      const grid = check.grid!.map((f) => [...f]);
+                      grid[r][c] = e.target.value.toUpperCase().trim();
+                      onChange(checkBoardGrid(grid, check.note));
+                    }}
+                    className={`h-8 w-8 text-center text-xs font-semibold uppercase text-ink outline-none focus:ring-1 focus:ring-accent ${
+                      cel ? 'bg-accent-tint' : 'bg-surface'
+                    }`}
+                  />
+                ))
+              )}
+            </div>
+          </div>
+        </details>
+      )}
       <details className="text-xs text-ink-3">
         <summary className="cursor-pointer">Recompte per lletra</summary>
         <p className="mt-1 tabular-nums">

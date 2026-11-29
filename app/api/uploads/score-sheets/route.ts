@@ -5,7 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import Anthropic from '@anthropic-ai/sdk';
 import { db } from '@/db';
 import { matchParticipants, matches, questionDefinitions, rounds } from '@/db/schema';
-import { checkBoardCounts, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
+import { checkBoardGrid, normalitzaGrid, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
 import { getAiModel, getAnthropicKey } from '@/lib/settings';
 import { reserveAiUse } from '@/lib/ai-limit';
 import { canManageTournament, canReportResult, getViewer } from '@/lib/authz';
@@ -154,21 +154,24 @@ async function checkBoardWithClaude(buffer: Buffer, mimeType: ClaudeImageType): 
   const params = modelParams(model);
   const lletres = Object.keys(TILE_DISTRIBUTION).filter((k) => k !== '?').join(', ');
 
-  const prompt = `Ets un assistent que compta fitxes d'una foto d'un tauler d'Scrabble en català.
+  const prompt = `Ets un assistent que transcriu un tauler d'Scrabble en català a partir d'una foto.
 
-Compta, per a cada lletra, quantes fitxes hi ha COL·LOCADES SOBRE EL TAULER. Ignora les fitxes dels faristols, de la bossa o fora del tauler.
+Transcriu el tauler CASELLA A CASELLA: 15 files (de dalt a baix) de 15 caselles (d'esquerra a dreta). Si el tauler es veu girat o amb perspectiva, endreça'l mentalment: la casella estrella és al centre (fila 8, columna 8).
 
-Fitxes possibles: ${lletres}. Compte amb les fitxes especials: "L·L" i "NY" són UNA sola fitxa cadascuna (no les comptis com a L+L ni N+Y), i "Ç" és una fitxa pròpia. No existeixen K, W ni Y.
-Els escarrassos (fitxes en blanc) tenen una lletra escrita o assignada però NO porten número de punts: compta'ls a "?" i no a la lletra que representen.
+A cada casella escriu:
+- "" (cadena buida) si no hi ha cap fitxa (les caselles de color de premi sense fitxa són buides),
+- la lletra de la fitxa en majúscules: ${lletres}. Compte: "L·L" i "NY" són UNA sola fitxa cadascuna, "Ç" és pròpia, i K, W i Y no existeixen,
+- "?" si la fitxa és un escarràs (fitxa en blanc: porta una lletra escrita però NO porta número de punts).
 
-Si una fitxa és il·legible, tapada o dubtosa, no la inventis: deixa-la fora del recompte i descriu-ho a "note".
+Ignora les fitxes dels faristols i fora del tauler. Si una fitxa és il·legible, tapada o dubtosa, escriu la lletra més probable i digues-ho a "note"; no deixis la casella buida si hi ha una fitxa.
 
-Respon ÚNICAMENT amb el JSON, sense cap text addicional:
-{"counts":{"A":0,"B":0,...,"?":0},"note":"observacions o null"}`;
+Respon ÚNICAMENT amb el JSON, sense cap text addicional: exactament 15 files de 15 caselles.
+{"grid":[["","","H",...15 caselles],...15 files],"note":"observacions o null"}`;
 
   const message = await client.messages.create({
     model,
     ...params,
+    max_tokens: Math.max(params.max_tokens, 4096),
     messages: [
       {
         role: 'user',
@@ -184,8 +187,8 @@ Respon ÚNICAMENT amb el JSON, sense cap text addicional:
   const json = text.match(/\{[\s\S]*\}/)?.[0];
   if (!json) return null;
   const parsed = JSON.parse(json);
-  if (typeof parsed?.counts !== 'object' || parsed.counts === null) return null;
-  return checkBoardCounts(parsed.counts, toStr(parsed.note));
+  if (!Array.isArray(parsed?.grid)) return null;
+  return checkBoardGrid(normalitzaGrid(parsed.grid), toStr(parsed.note));
 }
 
 function toInt(value: unknown): number | null {

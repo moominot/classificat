@@ -16,6 +16,8 @@ export const TILE_DISTRIBUTION: Record<string, number> = {
 export const TOTAL_TILES = Object.values(TILE_DISTRIBUTION).reduce((a, b) => a + b, 0);
 
 export interface BoardCheck {
+  /** El tauler transcrit (15×15, '' = casella buida, '?' = escarràs), si s'ha llegit per quadrícula. */
+  grid?: string[][];
   /** Fitxes comptades per lletra (els escarrassos, a `?`). */
   counts: Record<string, number>;
   total: number;
@@ -53,6 +55,28 @@ export function checkBoardCounts(raw: Record<string, unknown>, note: string | nu
     .map(([tile, max]) => ({ tile, count: max - (counts[tile] ?? 0) }))
     .filter((m) => m.count > 0);
   return { counts, total, problems, missing, unknown, note };
+}
+
+export const GRID_SIZE = 15;
+
+/** Ajusta el que torna Claude a una quadrícula 15×15 de fitxes normalitzades ('' = buida). */
+export function normalitzaGrid(raw: unknown): string[][] {
+  const files = Array.isArray(raw) ? raw : [];
+  return Array.from({ length: GRID_SIZE }, (_, r) => {
+    const fila = Array.isArray(files[r]) ? (files[r] as unknown[]) : [];
+    return Array.from({ length: GRID_SIZE }, (_, c) => {
+      const cel = fila[c];
+      if (cel == null || cel === 'null' || String(cel).trim() === '' || cel === '.' || cel === '-') return '';
+      return normalitzaFitxa(String(cel));
+    });
+  });
+}
+
+/** Recompte i comprovació a partir de la quadrícula: el recompte el fa el codi, no Claude. */
+export function checkBoardGrid(grid: string[][], note: string | null): BoardCheck {
+  const counts: Record<string, number> = {};
+  for (const fila of grid) for (const cel of fila) if (cel) counts[cel] = (counts[cel] ?? 0) + 1;
+  return { ...checkBoardCounts(counts, note), grid };
 }
 
 function normalitzaFitxa(key: string): string {
