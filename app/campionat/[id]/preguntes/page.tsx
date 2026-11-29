@@ -29,6 +29,7 @@ export default async function PreguntesPage({ params }: { params: Promise<{ id: 
         answerType: q.answerType,
         aggregate: q.aggregate,
         showInRanking: q.showInRanking,
+        aiRead: q.aiRead,
         order: q.order,
       }))}
     />
