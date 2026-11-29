@@ -10,7 +10,19 @@ import { canalProjector, type EstatProjector, type Ordre } from '../Projector';
  * finestra del projector (oberta a l'altra pantalla) per un canal del mateix
  * navegador: cal que les dues pestanyes siguin al mateix navegador i perfil.
  */
-export default function ComandamentProjector({ tournamentId }: { tournamentId: string }) {
+/** Caixa amb vora a la pàgina pròpia; sense vora quan va dins el menú de la barra superior. */
+function Caixa({ compacte, children }: { compacte: boolean; children: React.ReactNode }) {
+  return compacte ? <div className="space-y-3">{children}</div> : <Card>{children}</Card>;
+}
+
+export default function ComandamentProjector({
+  tournamentId,
+  compacte = false,
+}: {
+  tournamentId: string;
+  /** Dins el menú desplegable de la barra superior. */
+  compacte?: boolean;
+}) {
   const [estat, setEstat] = useState<EstatProjector | null>(null);
   const canal = useRef<BroadcastChannel | null>(null);
   const finestra = useRef<Window | null>(null);
@@ -36,8 +48,8 @@ export default function ComandamentProjector({ tournamentId }: { tournamentId: s
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
-      <Card>
+    <div className={compacte ? 'space-y-4' : 'max-w-2xl mx-auto space-y-4'}>
+      <Caixa compacte={compacte}>
         <div className="space-y-3">
           <h1 className="font-display font-bold text-xl">Comandament del projector</h1>
           <p className="text-sm text-ink-3">
@@ -46,14 +58,14 @@ export default function ComandamentProjector({ tournamentId }: { tournamentId: s
           </p>
           <Button onClick={obreProjector}>Obre el projector</Button>
         </div>
-      </Card>
+      </Caixa>
 
       {!estat ? (
         <p className="text-sm text-ink-3 text-center py-8">
           El projector no està obert (o és en un altre navegador). Obre&apos;l amb el botó d&apos;aquí dalt.
         </p>
       ) : (
-        <Card>
+        <Caixa compacte={compacte}>
           <div className="space-y-5">
             <div>
               <p className="text-xs uppercase tracking-wide text-ink-3 mb-2">Pantalla</p>
@@ -87,7 +99,7 @@ export default function ComandamentProjector({ tournamentId }: { tournamentId: s
               </Button>
             </div>
           </div>
-        </Card>
+        </Caixa>
       )}
     </div>
   );
