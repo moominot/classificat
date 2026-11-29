@@ -25,6 +25,8 @@ interface Props {
 export default function PhotoStep({ matchId, kind, names, currentUrl, disabled, onUploaded, onRemove }: Props) {
   const [status, setStatus] = useState<'idle' | 'processing' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  /** Avís del servidor: la lectura amb IA s'ha saltat (límit per partida). */
+  const [aiNotice, setAiNotice] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -34,6 +36,7 @@ export default function PhotoStep({ matchId, kind, names, currentUrl, disabled, 
 
     setStatus('processing');
     setErrorMsg('');
+    setAiNotice('');
 
     try {
       const fd = new FormData();
@@ -46,7 +49,8 @@ export default function PhotoStep({ matchId, kind, names, currentUrl, disabled, 
       if (!res.ok) {
         throw new Error(await readError(res, 'Error en processar la imatge'));
       }
-      const { url, participants, board } = await res.json();
+      const { url, participants, board, aiNotice: notice } = await res.json();
+      setAiNotice(notice ?? '');
       setStatus('idle');
       onUploaded(url, kind === 'sheet' ? participants : null, kind === 'board' ? (board ?? null) : null);
     } catch (err) {
@@ -116,6 +120,7 @@ export default function PhotoStep({ matchId, kind, names, currentUrl, disabled, 
         </button>
       )}
       {status === 'error' && <p className="text-xs text-loss">{errorMsg}</p>}
+      {aiNotice && <p className="text-xs text-accent-ink bg-accent-tint rounded-lg px-3 py-2">{aiNotice}</p>}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { db } from '@/db';
 import { matchParticipants, matches, questionDefinitions, rounds } from '@/db/schema';
 import { checkBoardCounts, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
 import { getAnthropicKey } from '@/lib/settings';
+import { reserveAiUse } from '@/lib/ai-limit';
 import { canManageTournament, canReportResult, getViewer } from '@/lib/authz';
 
 /**
@@ -262,14 +263,20 @@ export async function POST(req: Request) {
       .from(questionDefinitions)
       .where(and(eq(questionDefinitions.tournamentId, row.tournamentId), eq(questionDefinitions.key, 'board_image')));
     let board: BoardCheck | null = null;
+    let aiNotice: string | null = null;
     if (boardQuestion?.aiRead) {
-      try {
-        board = await checkBoardWithClaude(buffer, mimeType);
-      } catch (err) {
-        console.error('Claude board check error:', err);
+      const gate = managesTournament ? ({ ok: true } as const) : await reserveAiUse(matchId, 'board');
+      if (!gate.ok) {
+        aiNotice = gate.reason;
+      } else {
+        try {
+          board = await checkBoardWithClaude(buffer, mimeType);
+        } catch (err) {
+          console.error('Claude board check error:', err);
+        }
       }
     }
-    return NextResponse.json({ url, participants: emptyFields(participants.length), board }, { status: 201 });
+    return NextResponse.json({ url, participants: emptyFields(participants.length), board, aiNotice }, { status: 201 });
   }
 
   // Només es llegeix el que l'admin ha marcat a Preguntes («que Claude la busqui»).
@@ -281,11 +288,19 @@ export async function POST(req: Request) {
   ).filter((q) => q.scope === 'participant' && q.type !== 'image');
 
   let fields = emptyFields(names.length || participants.length);
-  try {
-    if (names.length > 0 && aiQuestions.length > 0) fields = await extractWithClaude(buffer, mimeType, names, aiQuestions);
-  } catch (err) {
-    console.error('Claude OCR error:', err);
+  let aiNotice: string | null = null;
+  if (names.length > 0 && aiQuestions.length > 0) {
+    const gate = managesTournament ? ({ ok: true } as const) : await reserveAiUse(matchId, 'sheet');
+    if (!gate.ok) {
+      aiNotice = gate.reason;
+    } else {
+      try {
+        fields = await extractWithClaude(buffer, mimeType, names, aiQuestions);
+      } catch (err) {
+        console.error('Claude OCR error:', err);
+      }
+    }
   }
 
-  return NextResponse.json({ url, participants: fields }, { status: 201 });
+  return NextResponse.json({ url, participants: fields, aiNotice }, { status: 201 });
 }
