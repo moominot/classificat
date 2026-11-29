@@ -5,7 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import Anthropic from '@anthropic-ai/sdk';
 import { db } from '@/db';
 import { matchParticipants, matches, questionDefinitions, rounds } from '@/db/schema';
-import { checkBoardGrid, normalitzaGrid, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
+import { BOARD_PREMIUMS, checkBoardGrid, normalitzaGrid, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
 import { getAiModel, getAnthropicKey } from '@/lib/settings';
 import { reserveAiUse } from '@/lib/ai-limit';
 import { canManageTournament, canReportResult, getViewer } from '@/lib/authz';
@@ -154,16 +154,28 @@ async function checkBoardWithClaude(buffer: Buffer, mimeType: ClaudeImageType): 
   const params = modelParams(model);
   const lletres = Object.keys(TILE_DISTRIBUTION).filter((k) => k !== '?').join(', ');
 
+  const mapa = BOARD_PREMIUMS.map((f, i) => `fila ${String(i + 1).padStart(2, ' ')}: ${f}`).join('\n');
+
   const prompt = `Ets un assistent que transcriu un tauler d'Scrabble en català a partir d'una foto.
 
-Transcriu el tauler CASELLA A CASELLA: 15 files (de dalt a baix) de 15 caselles (d'esquerra a dreta). Si el tauler es veu girat o amb perspectiva, endreça'l mentalment: la casella estrella és al centre (fila 8, columna 8).
+EL TAULER és una quadrícula de 15 files × 15 columnes. Les caselles buides tenen colors de premi:
+- vermell = triple paraula (T), rosa = doble paraula (D), blau fosc = triple lletra (t), blau clar = doble lletra (d), la casella central porta una estrella (*), i les altres són del color base del tauler (.).
+Mapa oficial d'aquestes caselles (fila 1 = dalt; el mapa és simètric):
+${mapa}
 
-A cada casella escriu:
-- "" (cadena buida) si no hi ha cap fitxa (les caselles de color de premi sense fitxa són buides),
+LES FITXES són peces de color crema/fusta amb una lletra gran i un petit número de punts a la cantonada. Una fitxa tapa el color de la casella on és. Una casella de color SENSE peça crema és BUIDA; una casella de color AMB una peça crema és una fitxa.
+
+PROCEDIMENT:
+1. Localitza la graella 15×15 dins la foto (les quatre cantonades). Si es veu girada o amb perspectiva, endreça-la mentalment: la casella estrella és la fila 8, columna 8. Fes servir el mapa de premis per situar-te.
+2. Llegeix fila per fila (de dalt a baix), i dins de cada fila de columna 1 a 15. Comprova que cada fila té exactament 15 caselles.
+3. Ignora les fitxes dels faristols i fora del tauler.
+
+A CADA CASELLA escriu:
+- "" (cadena buida) si no hi ha cap fitxa,
 - la lletra de la fitxa en majúscules: ${lletres}. Compte: "L·L" i "NY" són UNA sola fitxa cadascuna, "Ç" és pròpia, i K, W i Y no existeixen,
-- "?" si la fitxa és un escarràs (fitxa en blanc: porta una lletra escrita però NO porta número de punts).
+- "?" si la fitxa és un escarràs (fitxa en blanc: porta una lletra però NO porta número de punts).
 
-Ignora les fitxes dels faristols i fora del tauler. Si una fitxa és il·legible, tapada o dubtosa, escriu la lletra més probable i digues-ho a "note"; no deixis la casella buida si hi ha una fitxa.
+Si una fitxa és il·legible o dubtosa, escriu la lletra més probable i digues-ho a "note"; no deixis buida una casella que té fitxa.
 
 Respon ÚNICAMENT amb el JSON, sense cap text addicional: exactament 15 files de 15 caselles.
 {"grid":[["","","H",...15 caselles],...15 files],"note":"observacions o null"}`;

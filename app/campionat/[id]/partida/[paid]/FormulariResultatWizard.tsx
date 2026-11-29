@@ -7,7 +7,7 @@ import Input from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { readError } from '@/lib/http';
 import PhotoStep, { type OcrParticipantFields } from '@/components/forms/PhotoStep';
-import { checkBoardGrid, GRID_SIZE, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
+import { BOARD_PREMIUMS, checkBoardGrid, GRID_SIZE, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
 
 export interface QuestionDef {
   id: string;
@@ -483,6 +483,16 @@ function QuestionStep({
   );
 }
 
+/** Color de fons de les caselles de premi buides, com al tauler. */
+const PREMI_CLASSE: Record<string, string> = {
+  T: 'bg-loss-tint',
+  D: 'bg-accent-tint',
+  '*': 'bg-accent-tint',
+  t: 'bg-p2-tint',
+  d: 'bg-win-tint',
+  '.': 'bg-surface',
+};
+
 /** Resultat de comptar les fitxes del tauler amb la distribució oficial; informatiu, no bloqueja. */
 function BoardCheckView({ check, onChange }: { check: BoardCheck; onChange: (check: BoardCheck) => void }) {
   const lletres = Object.keys(TILE_DISTRIBUTION).filter((t) => (check.counts[t] ?? 0) > 0);
@@ -533,8 +543,8 @@ function BoardCheckView({ check, onChange }: { check: BoardCheck; onChange: (che
                       grid[r][c] = e.target.value.toUpperCase().trim();
                       onChange(checkBoardGrid(grid, check.note));
                     }}
-                    className={`h-8 w-8 text-center text-xs font-semibold uppercase text-ink outline-none focus:ring-1 focus:ring-accent ${
-                      cel ? 'bg-accent-tint' : 'bg-surface'
+                    className={`h-8 w-8 text-center text-xs font-semibold uppercase outline-none focus:ring-1 focus:ring-accent ${
+                      cel ? 'bg-ink text-surface' : `text-ink ${PREMI_CLASSE[BOARD_PREMIUMS[r]?.[c] ?? '.'] ?? 'bg-surface'}`
                     }`}
                   />
                 ))

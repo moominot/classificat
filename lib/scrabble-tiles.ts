@@ -59,6 +59,29 @@ export function checkBoardCounts(raw: Record<string, unknown>, note: string | nu
 
 export const GRID_SIZE = 15;
 
+/**
+ * Caselles de premi del tauler oficial 15×15, fila per fila (de dalt a baix):
+ * T = triple paraula (vermell), D = doble paraula (rosa), t = triple lletra
+ * (blau fosc), d = doble lletra (blau clar), * = casella central (doble paraula).
+ */
+export const BOARD_PREMIUMS: string[] = [
+  'T..d...T...d..T',
+  '.D...t...t...D.',
+  '..D...d.d...D..',
+  'd..D...d...D..d',
+  '....D.....D....',
+  '.t...t...t...t.',
+  '..d...d.d...d..',
+  'T..d...*...d..T',
+  '..d...d.d...d..',
+  '.t...t...t...t.',
+  '....D.....D....',
+  'd..D...d...D..d',
+  '..D...d.d...D..',
+  '.D...t...t...D.',
+  'T..d...T...d..T',
+];
+
 /** Ajusta el que torna Claude a una quadrícula 15×15 de fitxes normalitzades ('' = buida). */
 export function normalitzaGrid(raw: unknown): string[][] {
   const files = Array.isArray(raw) ? raw : [];
