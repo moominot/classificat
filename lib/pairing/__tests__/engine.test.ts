@@ -240,6 +240,30 @@ console.log('\n=== Rei del turó permet repetir enfrontaments ===');
   check('sense avisos de revanxa', result.warnings.length, 0);
 }
 
+console.log('\n=== Rei del turó: els byes no es repeteixen ===');
+{
+  const entrants = ['P1', 'P2', 'P3', 'P4', 'P5'].map((id) => makeEntrant(id));
+  const standings = entrants.map((e, i) => makeStanding(e.id, i + 1, 5 - i));
+  const config: KingOfTheHillConfig = {
+    method: 'king_of_the_hill', topN: null, carryStandingsFromPhaseIds: [], scope: 'all', tagIds: [], entryExclusions: [],
+  };
+  const mk = (byeFor: string[]): PreviousMatch[] =>
+    byeFor.map((id, i) => ({ roundNumber: i + 1, phaseId: 'p', entryIds: [id], ranks: [1] }));
+
+  const senseBye = generateKingOfTheHillPairings(makeCtx(makePhase('king_of_the_hill', config), entrants, standings, []));
+  check('bye per a l\'últim', senseBye.matches.find((m) => m.entryIds.length === 1)?.entryIds, ['P5']);
+
+  const repetit = generateKingOfTheHillPairings(makeCtx(makePhase('king_of_the_hill', config), entrants, standings, mk(['P5'])));
+  check('el bye passa a P4', repetit.matches.find((m) => m.entryIds.length === 1)?.entryIds, ['P4']);
+  check('la resta, seguits', repetit.matches.filter((m) => m.entryIds.length === 2).map((m) => m.entryIds), [['P1', 'P2'], ['P3', 'P5']]);
+  check('avisa del canvi de bye', repetit.warnings[0]?.type, 'bye_reassigned');
+
+  const tots = generateKingOfTheHillPairings(
+    makeCtx(makePhase('king_of_the_hill', config), entrants, standings, mk(['P5', 'P4', 'P3', 'P2', 'P1', 'P5']))
+  );
+  check('si tothom en té, el que menys (P4, 1 bye)', tots.matches.find((m) => m.entryIds.length === 1)?.entryIds, ['P4']);
+}
+
 // ─── Taules de més de dos (§12.2) ─────────────────────────────────────────────
 
 console.log('\n=== Taules de quatre ===');

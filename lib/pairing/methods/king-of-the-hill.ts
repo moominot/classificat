@@ -4,9 +4,10 @@ import type {
   PairingContext,
   PairingEngineResult,
   PairingWarning,
+  PreviousMatch,
   Standing,
 } from '../types';
-import { hasPlayed } from '../utils/rematch';
+import { countByes, hasPlayed } from '../utils/rematch';
 import { partitionByTags } from './tag-partition';
 import { buildEntryExclusionSets } from './exclusion-partition';
 import type { EntryPairExclusion } from '@/db/types';
@@ -17,8 +18,10 @@ import type { EntryPairExclusion } from '@/db/types';
  *
  * Les revanxes es permeten: el rei del turó torna a enfrontar qui té al costat
  * a la classificació, ronda rere ronda. Només es respecten les exclusions que
- * l'admin ha posat a mà ("evitar" es relaxa si cal, "prohibir" mai). L'últim
- * sense parella rep bye.
+ * l'admin ha posat a mà ("evitar" es relaxa si cal, "prohibir" mai).
+ *
+ * Amb un nombre senar, el bye és per al pitjor classificat que encara no n'ha
+ * tingut cap: els byes no es repeteixen.
  *
  * Només 1 contra 1: amb taules de més de dos, "el següent de la llista" deixa
  * de definir un enfrontament.
@@ -50,7 +53,7 @@ export function generateKingOfTheHillPairings(ctx: PairingContext): PairingEngin
       }
       const idSet = new Set(entryIds);
       const poolStandings = ctx.standings.filter((s) => idSet.has(s.entryId));
-      const result = pairPool(poolStandings, config.topN, config.entryExclusions);
+      const result = pairPool(poolStandings, ctx.previousMatches, config.topN, config.entryExclusions);
       matches.push(...result.matches);
       warnings.push(...result.warnings);
     }
@@ -59,11 +62,12 @@ export function generateKingOfTheHillPairings(ctx: PairingContext): PairingEngin
     return { matches, warnings };
   }
 
-  return pairPool(ctx.standings, config.topN, config.entryExclusions);
+  return pairPool(ctx.standings, ctx.previousMatches, config.topN, config.entryExclusions);
 }
 
 function pairPool(
   standings: Standing[],
+  previousMatches: PreviousMatch[],
   topN: number | null | undefined,
   entryExclusions: EntryPairExclusion[] | undefined
 ): PairingEngineResult {
@@ -88,6 +92,30 @@ function pairPool(
       return { matches: [{ tableNumber: -1, entryIds: ordered }], warnings };
     }
     return { matches: [], warnings };
+  }
+
+  // Amb un nombre senar, el bye és per al pitjor classificat que encara no
+  // n'ha rebut cap: un bye no es pot repetir mentre algú no n'hagi tingut. Els
+  // altres s'aparellen seguits (1-2, 3-4…) sense el que descansa.
+  let byeId: string | null = null;
+  if (ordered.length % 2 === 1) {
+    const byes = new Map(ordered.map((id) => [id, countByes(id, previousMatches)]));
+    const minByes = Math.min(...byes.values());
+    byeId = [...ordered].reverse().find((id) => byes.get(id) === minByes)!;
+    if (minByes > 0) {
+      warnings.push({
+        type: 'bye_reassigned',
+        message: 'Tothom ja havia tingut un bye: s\'ha repetit el bye del jugador que menys en té.',
+        affectedEntryIds: [byeId],
+      });
+    } else if (byeId !== ordered[ordered.length - 1]) {
+      warnings.push({
+        type: 'bye_reassigned',
+        message: 'L\'últim classificat ja havia tingut un bye: el bye passa al següent que encara no en té.',
+        affectedEntryIds: [byeId],
+      });
+    }
+    ordered = ordered.filter((id) => id !== byeId);
   }
 
   const matches: GeneratedMatch[] = [];
@@ -137,6 +165,8 @@ function pairPool(
     paired.add(first);
     paired.add(second);
   }
+
+  if (byeId) matches.push({ tableNumber: 0, entryIds: [byeId] });
 
   // Cada bye necessita una taula pròpia: amb exclusions "prohibir" hi pot
   // haver més d'un bye a la mateixa ronda.
