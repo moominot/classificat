@@ -1,3 +1,4 @@
+import { carryPhaseIdsFor } from '@/lib/pairing/carry';
 import { NextResponse } from 'next/server';
 import { and, eq, inArray } from 'drizzle-orm';
 import { v4 as uuid } from 'uuid';
@@ -120,7 +121,10 @@ async function generateRound(
   );
 
   // La classificació de partida inclou les fases que la fase actual arrossega.
-  const carryPhaseIds = getCarryPhaseIds(phase.config as PhaseConfig);
+  const carryPhaseIds = carryPhaseIdsFor(
+    phase,
+    await db.select({ id: phases.id, order: phases.order }).from(phases).where(eq(phases.tournamentId, tournamentId))
+  );
   const scoredMatches = await loadScoredMatches(tournamentId, {
     phaseIds: [...carryPhaseIds, phase.id],
   });
@@ -253,10 +257,3 @@ async function splitGroupsBlocker(
   return null;
 }
 
-/** Fases de les quals aquesta arrossega la classificació. */
-function getCarryPhaseIds(config: PhaseConfig): string[] {
-  if (config.method === 'swiss' || config.method === 'swiss_fide' || config.method === 'king_of_the_hill') {
-    return config.carryStandingsFromPhaseIds ?? [];
-  }
-  return [];
-}

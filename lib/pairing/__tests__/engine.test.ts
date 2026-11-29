@@ -223,6 +223,23 @@ console.log('\n=== Rei del turó ===');
   ]);
 }
 
+console.log('\n=== Rei del turó permet repetir enfrontaments ===');
+{
+  const entrants = ['P1', 'P2', 'P3', 'P4'].map((id) => makeEntrant(id));
+  const standings = [makeStanding('P1', 1, 6), makeStanding('P2', 2, 4), makeStanding('P3', 3, 2), makeStanding('P4', 4, 0)];
+  const config: KingOfTheHillConfig = {
+    method: 'king_of_the_hill', topN: null, carryStandingsFromPhaseIds: [], scope: 'all', tagIds: [], entryExclusions: [],
+  };
+  // P1-P2 i P3-P4 ja s'han enfrontat a la ronda anterior.
+  const previous: PreviousMatch[] = [
+    { roundNumber: 1, phaseId: 'p', entryIds: ['P1', 'P2'], ranks: [1, 2] },
+    { roundNumber: 1, phaseId: 'p', entryIds: ['P3', 'P4'], ranks: [1, 2] },
+  ];
+  const result = generateKingOfTheHillPairings(makeCtx(makePhase('king_of_the_hill', config), entrants, standings, previous));
+  check('torna a aparellar 1-2 i 3-4', result.matches.map((m) => m.entryIds), [['P1', 'P2'], ['P3', 'P4']]);
+  check('sense avisos de revanxa', result.warnings.length, 0);
+}
+
 // ─── Taules de més de dos (§12.2) ─────────────────────────────────────────────
 
 console.log('\n=== Taules de quatre ===');

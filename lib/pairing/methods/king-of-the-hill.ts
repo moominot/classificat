@@ -4,19 +4,21 @@ import type {
   PairingContext,
   PairingEngineResult,
   PairingWarning,
-  PreviousMatch,
   Standing,
 } from '../types';
-import { buildRematchSet, hasPlayed } from '../utils/rematch';
+import { hasPlayed } from '../utils/rematch';
 import { partitionByTags } from './tag-partition';
 import { buildEntryExclusionSets } from './exclusion-partition';
 import type { EntryPairExclusion } from '@/db/types';
 
 /**
- * Rei del turó: 1r contra 2n, 3r contra 4t, etc.
+ * Rei del turó: 1r contra 2n, 3r contra 4t, etc., segons la classificació
+ * (la heretada de la fase anterior, vegeu lib/pairing/carry.ts).
  *
- * Si un aparellament fos revanxa, es busca el següent disponible que no ho
- * sigui. L'últim sense parella rep bye.
+ * Les revanxes es permeten: el rei del turó torna a enfrontar qui té al costat
+ * a la classificació, ronda rere ronda. Només es respecten les exclusions que
+ * l'admin ha posat a mà ("evitar" es relaxa si cal, "prohibir" mai). L'últim
+ * sense parella rep bye.
  *
  * Només 1 contra 1: amb taules de més de dos, "el següent de la llista" deixa
  * de definir un enfrontament.
@@ -48,7 +50,7 @@ export function generateKingOfTheHillPairings(ctx: PairingContext): PairingEngin
       }
       const idSet = new Set(entryIds);
       const poolStandings = ctx.standings.filter((s) => idSet.has(s.entryId));
-      const result = pairPool(poolStandings, ctx.previousMatches, config.topN, config.entryExclusions);
+      const result = pairPool(poolStandings, config.topN, config.entryExclusions);
       matches.push(...result.matches);
       warnings.push(...result.warnings);
     }
@@ -57,17 +59,15 @@ export function generateKingOfTheHillPairings(ctx: PairingContext): PairingEngin
     return { matches, warnings };
   }
 
-  return pairPool(ctx.standings, ctx.previousMatches, config.topN, config.entryExclusions);
+  return pairPool(ctx.standings, config.topN, config.entryExclusions);
 }
 
 function pairPool(
   standings: Standing[],
-  previousMatches: PreviousMatch[],
   topN: number | null | undefined,
   entryExclusions: EntryPairExclusion[] | undefined
 ): PairingEngineResult {
   const warnings: PairingWarning[] = [];
-  const rematchSet = buildRematchSet(previousMatches);
   const { avoidSet, forbidSet } = buildEntryExclusionSets(entryExclusions);
 
   // Les classificacions ja arriben ordenades i amb `rank` assignat: aquí només
@@ -105,13 +105,11 @@ function pairPool(
       continue;
     }
 
-    // Primer, cap col·lisió (revanxa, "evitar" o "prohibir").
-    let second = candidates.find(
-      (id) => !hasPlayed(first, id, rematchSet) && !hasPlayed(first, id, avoidSet) && !hasPlayed(first, id, forbidSet)
-    );
+    // Primer, cap col·lisió amb una exclusió manual ("evitar" o "prohibir").
+    let second = candidates.find((id) => !hasPlayed(first, id, avoidSet) && !hasPlayed(first, id, forbidSet));
 
     if (second === undefined) {
-      // Es relaxen revanxa/"evitar", però "prohibir" mai es relaxa.
+      // Es relaxa "evitar", però "prohibir" mai es relaxa.
       second = candidates.find((id) => !hasPlayed(first, id, forbidSet));
     }
 
@@ -127,13 +125,10 @@ function pairPool(
       continue;
     }
 
-    if (hasPlayed(first, second, rematchSet) || hasPlayed(first, second, avoidSet)) {
-      const isAvoid = !hasPlayed(first, second, rematchSet) && hasPlayed(first, second, avoidSet);
+    if (hasPlayed(first, second, avoidSet)) {
       warnings.push({
-        type: isAvoid ? 'pair_excluded' : 'rematch_forced',
-        message: isAvoid
-          ? 'No s\'ha pogut evitar una parella marcada com a "evitar". S\'ha permès excepcionalment.'
-          : 'Revanxa inevitable en aquest aparellament.',
+        type: 'pair_excluded',
+        message: 'No s\'ha pogut evitar una parella marcada com a "evitar". S\'ha permès excepcionalment.',
         affectedEntryIds: [first, second],
       });
     }

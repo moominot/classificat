@@ -1,3 +1,4 @@
+import { carryPhaseIdsFor } from '@/lib/pairing/carry';
 import { NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
@@ -37,7 +38,10 @@ export async function GET(req: Request, { params }: Params) {
     (e) => e.isActive && !absentIds.has(e.id)
   );
 
-  const carryPhaseIds = getCarryPhaseIds(phase.config);
+  const carryPhaseIds = carryPhaseIdsFor(
+    phase,
+    await db.select({ id: phases.id, order: phases.order }).from(phases).where(eq(phases.tournamentId, tournamentId))
+  );
   const matches = await loadScoredMatches(tournamentId, {
     phaseIds: [...carryPhaseIds, phase.id],
   });
@@ -92,11 +96,4 @@ export async function GET(req: Request, { params }: Params) {
       rank: standingByEntry.get(entrant.id)?.rank ?? null,
     })),
   });
-}
-
-function getCarryPhaseIds(config: PhaseConfig): string[] {
-  if (config.method === 'swiss' || config.method === 'swiss_fide' || config.method === 'king_of_the_hill') {
-    return config.carryStandingsFromPhaseIds ?? [];
-  }
-  return [];
 }
