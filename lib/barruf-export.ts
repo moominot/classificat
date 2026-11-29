@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   entries,
@@ -20,7 +20,8 @@ import {
  * poden representar i se salten — es compten a `partidesOmeses` perquè la
  * UI ho pugui dir. `bingos`/`best_word`/`sheet_image`/`board_image` només
  * surten si la competició té aquestes preguntes (no totes en tenen: p. ex.
- * Escacs o Genèric).
+ * Escacs o Genèric). Les preguntes que afegeix l'admin viatgen a
+ * `partida.dades.preguntes`, indexades per la seva etiqueta.
  */
 
 export interface CampionatExtra {
@@ -46,9 +47,10 @@ export async function buildCampionatPayload(tournamentId: string, extra: Campion
       .where(eq(entries.tournamentId, tournamentId)),
     db.select().from(rounds).where(eq(rounds.tournamentId, tournamentId)),
     db
-      .select({ id: questionDefinitions.id, key: questionDefinitions.key })
+      .select()
       .from(questionDefinitions)
-      .where(eq(questionDefinitions.tournamentId, tournamentId)),
+      .where(eq(questionDefinitions.tournamentId, tournamentId))
+      .orderBy(asc(questionDefinitions.order)),
   ]);
 
   const roundIds = roundRows.map((r) => r.id);
@@ -90,6 +92,21 @@ export async function buildCampionatPayload(tournamentId: string, extra: Campion
   }
 
   const hasQuestion = (key: string) => questionIdByKey.has(key);
+
+  // Les preguntes que afegeix l'admin (no les de sèrie, que ja tenen camps
+  // propis a la partida): van a `dades.preguntes`, per l'etiqueta de cada una.
+  const BUILTIN_KEYS = new Set(['score', 'bingos', 'best_word', 'sheet_image', 'board_image']);
+  const extraQuestions = questionRows.filter((q) => !q.isBuiltin && !BUILTIN_KEYS.has(q.key));
+  const answerValue = (q: (typeof questionRows)[number], a: (typeof answerRows)[number] | undefined): unknown => {
+    if (!a) return undefined;
+    if (q.type === 'image') return a.imageUrl ?? undefined;
+    if (q.type === 'wordvalue') {
+      if (!a.textValue && a.numberValue == null) return undefined;
+      return { text: a.textValue ?? null, punts: a.numberValue ?? null };
+    }
+    if (q.answerType === 'number') return a.numberValue ?? undefined;
+    return a.textValue ?? undefined;
+  };
 
   const participants = entryRows.map((e) => ({
     id: e.id,
@@ -154,6 +171,20 @@ export async function buildCampionatPayload(tournamentId: string, extra: Campion
       const tauler = answersByMatch.get(match.id)?.get('board_image')?.imageUrl;
       if (tauler) dades.tauler = tauler;
     }
+    const preguntes: Record<string, unknown> = {};
+    for (const q of extraQuestions) {
+      if (q.scope === 'participant') {
+        const v1 = answerValue(q, answersByParticipant.get(p1.id)?.get(q.key));
+        const v2 = answerValue(q, answersByParticipant.get(p2.id)?.get(q.key));
+        if (v1 !== undefined || v2 !== undefined) {
+          preguntes[q.label] = { jugador_1: v1 ?? null, jugador_2: v2 ?? null };
+        }
+      } else {
+        const v = answerValue(q, answersByMatch.get(match.id)?.get(q.key));
+        if (v !== undefined) preguntes[q.label] = v;
+      }
+    }
+    if (Object.keys(preguntes).length > 0) dades.preguntes = preguntes;
     if (Object.keys(dades).length > 0) partida.dades = dades;
 
     partides.push(partida);
