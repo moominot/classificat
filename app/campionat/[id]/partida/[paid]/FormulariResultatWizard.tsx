@@ -504,6 +504,13 @@ function BoardCheckView({ check }: { check: BoardCheck }) {
           </ul>
         </div>
       )}
+      {check.missing.length > 0 && (
+        <p className="text-xs text-ink-2">
+          <span className="font-semibold">Falten {check.missing.reduce((n, m) => n + m.count, 0)} fitxes</span> (no són al
+          tauler: faristols, bossa o sense llegir):{' '}
+          {check.missing.map((m) => `${m.tile === '?' ? 'Escarràs' : m.tile}${m.count > 1 ? ` ×${m.count}` : ''}`).join(', ')}.
+        </p>
+      )}
       {check.unknown.length > 0 && (
         <p className="text-xs text-loss">Lletres que no existeixen al joc: {check.unknown.join(', ')}.</p>
       )}

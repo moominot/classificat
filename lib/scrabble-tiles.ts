@@ -21,6 +21,8 @@ export interface BoardCheck {
   total: number;
   /** Fitxes que n'hi ha més de les que té el joc. */
   problems: { tile: string; counted: number; max: number }[];
+  /** Fitxes del joc que no són al tauler (als faristols, a la bossa o sense llegir), amb quantes en falten. */
+  missing: { tile: string; count: number }[];
   /** Lletres fora de la distribució (p. ex. K, W, Y) que Claude ha vist. */
   unknown: string[];
   /** Observació de Claude (fitxes il·legibles, tapades...). */
@@ -47,7 +49,10 @@ export function checkBoardCounts(raw: Record<string, unknown>, note: string | nu
     .map(([tile, counted]) => ({ tile, counted, max: TILE_DISTRIBUTION[tile] }));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   if (total > TOTAL_TILES) problems.push({ tile: 'Total', counted: total, max: TOTAL_TILES });
-  return { counts, total, problems, unknown, note };
+  const missing = Object.entries(TILE_DISTRIBUTION)
+    .map(([tile, max]) => ({ tile, count: max - (counts[tile] ?? 0) }))
+    .filter((m) => m.count > 0);
+  return { counts, total, problems, missing, unknown, note };
 }
 
 function normalitzaFitxa(key: string): string {
