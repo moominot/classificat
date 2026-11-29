@@ -8,6 +8,7 @@
 // La tria de mètode i la validació de mida de taula es proven per separat.
 import { generateSwissPairings } from '../methods/swiss';
 import { generateKingOfTheHillPairings } from '../methods/king-of-the-hill';
+import { carryPhaseIdsFor } from '../carry';
 import { generateRoundRobinPairings, bergerSchedule, roundRobinTotalRounds } from '../methods/round-robin';
 import { supportsTableSize, tableSizeError } from '../validation';
 import type {
@@ -262,6 +263,14 @@ console.log('\n=== Rei del turó: els byes no es repeteixen ===');
     makeCtx(makePhase('king_of_the_hill', config), entrants, standings, mk(['P5', 'P4', 'P3', 'P2', 'P1', 'P5']))
   );
   check('si tothom en té, el que menys (P4, 1 bye)', tots.matches.find((m) => m.entryIds.length === 1)?.entryIds, ['P4']);
+}
+
+console.log('\n=== Rei del turó hereta la classificació general ===');
+{
+  const phases = [{ id: 'a', order: 1 }, { id: 'b', order: 2 }, { id: 'k', order: 3 }, { id: 'z', order: 4 }];
+  const koth = { method: 'king_of_the_hill', topN: null, carryStandingsFromPhaseIds: [], scope: 'all', tagIds: [], entryExclusions: [] } as KingOfTheHillConfig;
+  check('totes les fases anteriors', carryPhaseIdsFor({ id: 'k', order: 3, config: koth }, phases), ['a', 'b']);
+  check('sense la fase posterior ni ella mateixa', carryPhaseIdsFor({ id: 'k', order: 3, config: koth }, phases).includes('z'), false);
 }
 
 // ─── Taules de més de dos (§12.2) ─────────────────────────────────────────────

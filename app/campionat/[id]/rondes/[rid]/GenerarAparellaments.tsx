@@ -12,6 +12,8 @@ interface Jugador {
   id: string;
   name: string;
   rating?: number | null;
+  /** Posició a la classificació (1 = primer). */
+  rank?: number | null;
 }
 
 interface SeedEntry {
@@ -381,10 +383,22 @@ function ManualAparellaments({
   const [error, setError] = useState('');
   const [warnings, setWarnings] = useState<PairingWarning[]>([]);
   const [loading, setLoading] = useState(false);
+  const [ordre, setOrdre] = useState<'nom' | 'classificacio' | 'barruf'>('nom');
 
   const nomPerId = new Map(playing.map(p => [p.id, p.name]));
   const colocats = new Set([...taules.flatMap(t => t.entryIds), ...cua]);
-  const sense_taula = playing.filter(p => !colocats.has(p.id));
+  const sense_taula = playing
+    .filter(p => !colocats.has(p.id))
+    .sort((a, b) => {
+      if (ordre === 'classificacio') {
+        const d = (a.rank ?? 9999) - (b.rank ?? 9999);
+        if (d !== 0) return d;
+      } else if (ordre === 'barruf') {
+        const d = (b.rating ?? -1) - (a.rating ?? -1);
+        if (d !== 0) return d;
+      }
+      return a.name.localeCompare(b.name, 'ca');
+    });
   const seguentTaula = (taules.reduce((max, t) => Math.max(max, t.tableNumber), 0) || 0) + 1;
 
   function clicaJugador(id: string) {
@@ -487,6 +501,22 @@ function ManualAparellaments({
             {cua.length > 0 && cua.length < participantsPerMatch && ' Pots tancar-la abans d\'hora com a bye.'}
           </p>
 
+          <div className="flex items-center gap-1.5 mb-2 text-xs text-ink-3">
+            <span>Ordena per:</span>
+            {([['nom', 'Alfabètic'], ['classificacio', 'Classificació'], ['barruf', 'BARRUF']] as const).map(([clau, text]) => (
+              <button
+                key={clau}
+                type="button"
+                onClick={() => setOrdre(clau)}
+                className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer transition-colors ${
+                  ordre === clau ? 'bg-accent text-surface' : 'bg-surface-2 text-ink-2 hover:text-ink'
+                }`}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+
           {sense_taula.length === 0 && taules.length === 0 ? (
             <p className="text-sm text-ink-3">No hi ha jugadors seleccionats.</p>
           ) : (
@@ -504,7 +534,9 @@ function ManualAparellaments({
                         : 'bg-surface border-border text-ink-2 hover:border-ink-3'
                     }`}
                   >
+                    {ordre === 'classificacio' && p.rank != null && <span className="text-ink-3 mr-1 tabular-nums">{p.rank}.</span>}
                     {p.name}
+                    {ordre === 'barruf' && p.rating != null && <span className="text-ink-3 ml-1 tabular-nums">{p.rating}</span>}
                   </button>
                 );
               })}

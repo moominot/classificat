@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge';
 import { canManageTournament, getCurrentAccount } from '@/lib/authz';
 import { loadEntrants, loadRoundMatches, loadTags } from '@/lib/db-helpers';
 import { loadPendingPolicy, loadPresence } from '@/lib/presence';
+import { loadStandings } from '@/lib/standings-service';
 import { returnLegNumber } from '@/lib/return-leg';
 import type { RoundRobinConfig } from '@/lib/pairing/types';
 import GenerarAparellaments from './GenerarAparellaments';
@@ -98,6 +99,13 @@ export default async function RondaPage({
     canManage && partides.length === 0 && ronda.status !== 'closed'
       ? await Promise.all([loadPresence(id, ronda.number), loadPendingPolicy(id)])
       : [new Map(), 'present' as const];
+
+  // Posició a la classificació, per ordenar el llistat d'aparellament manual.
+  const rankPerEntry = new Map<string, number>(
+    partides.length === 0 && ronda.status !== 'closed'
+      ? (await loadStandings(id, { canManage: true })).standings.map((s) => [s.entryId, s.rank] as [string, number])
+      : []
+  );
 
   const nomPerEntry = new Map(inscrits.map((e) => [e.id, e.displayName]));
   const tagsPerEntry = new Map(inscrits.map((e) => [e.id, e.tagIds]));
@@ -245,7 +253,7 @@ export default async function RondaPage({
           participantsPerMatch={fase?.participantsPerMatch ?? 2}
           players={inscrits
             .filter((e) => e.isActive)
-            .map((e) => ({ id: e.id, name: e.displayName, rating: e.rating ?? null }))}
+            .map((e) => ({ id: e.id, name: e.displayName, rating: e.rating ?? null, rank: rankPerEntry.get(e.id) ?? null }))}
           previousAbsentIds={absencies_anteriors.map((a) => a.entryId)}
           presencia={Object.fromEntries([...presencia].map(([k, v]) => [k, v.status]))}
           pendentsCompten={presenciaPendents}

@@ -1053,9 +1053,7 @@ function EditarFaseForm({
         />
       )}
 
-      {fase.method !== 'manual' && (
-        <DesempatsPicker participantsPerMatch={participantsPerMatch} value={desempats} onChange={setDesempats} />
-      )}
+      <DesempatsPicker participantsPerMatch={participantsPerMatch} value={desempats} onChange={setDesempats} />
 
       <ModeClassificacio value={standingsLive} onChange={setStandingsLive} />
       {scopeActual !== 'all' && <ApilaPerEtiqueta value={apila} onChange={setApila} />}
@@ -1347,9 +1345,7 @@ function NovaFaseForm({
         />
       )}
 
-      {metode !== 'manual' && (
-        <DesempatsPicker participantsPerMatch={participantsPerMatch} value={desempats} onChange={setDesempats} />
-      )}
+      <DesempatsPicker participantsPerMatch={participantsPerMatch} value={desempats} onChange={setDesempats} />
 
       <ModeClassificacio value={standingsLive} onChange={setStandingsLive} />
       {scopeActual !== 'all' && <ApilaPerEtiqueta value={apila} onChange={setApila} />}
