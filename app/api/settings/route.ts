@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/authz';
-import { getSetting, setSetting } from '@/lib/settings';
+import { deleteSetting, getAnthropicKeySource, getSetting, setSetting } from '@/lib/settings';
 
 /**
- * Configuració global de l'aplicació. Avui només la connexió amb el BARRUF,
- * però la clau és genèrica per si n'hi ha d'altres més endavant.
+ * Configuració global de l'aplicació: la connexió amb el BARRUF i la clau de
+ * l'API d'Anthropic. Les claus no es tornen mai.
  */
 
 export async function GET() {
@@ -17,7 +17,11 @@ export async function GET() {
   ]);
 
   // La clau no es torna mai, igual que les contrasenyes: només si n'hi ha una desada.
-  return NextResponse.json({ barrufApiUrl: apiUrl, barrufApiKeyConfigured: Boolean(apiKey) });
+  return NextResponse.json({
+    barrufApiUrl: apiUrl,
+    barrufApiKeyConfigured: Boolean(apiKey),
+    anthropicKeySource: await getAnthropicKeySource(),
+  });
 }
 
 export async function PATCH(req: Request) {
@@ -25,7 +29,7 @@ export async function PATCH(req: Request) {
   if (guard.error) return guard.error;
 
   const body = await req.json().catch(() => ({}));
-  const { barrufApiUrl, barrufApiKey } = body;
+  const { barrufApiUrl, barrufApiKey, anthropicApiKey, clearAnthropicApiKey } = body;
 
   if (barrufApiUrl !== undefined) {
     if (typeof barrufApiUrl !== 'string' || barrufApiUrl.trim().length === 0) {
@@ -40,5 +44,11 @@ export async function PATCH(req: Request) {
     await setSetting('barruf_api_key', barrufApiKey.trim());
   }
 
-  return NextResponse.json({ ok: true });
+  // Clau d'Anthropic (lectura de fotos): buida = no canviar; `clear` l'esborra.
+  if (typeof anthropicApiKey === 'string' && anthropicApiKey.trim().length > 0) {
+    await setSetting('anthropic_api_key', anthropicApiKey.trim());
+  }
+  if (clearAnthropicApiKey === true) await deleteSetting('anthropic_api_key');
+
+  return NextResponse.json({ ok: true, anthropicKeySource: await getAnthropicKeySource() });
 }

@@ -6,6 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { db } from '@/db';
 import { matchParticipants, matches, questionDefinitions, rounds } from '@/db/schema';
 import { checkBoardCounts, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
+import { getAnthropicKey } from '@/lib/settings';
 import { canManageTournament, canReportResult, getViewer } from '@/lib/authz';
 
 /**
@@ -55,7 +56,9 @@ async function extractWithClaude(
   names: string[],
   questions: AiQuestion[]
 ): Promise<OcrParticipantFields[]> {
-  const client = new Anthropic();
+  const apiKey = await getAnthropicKey();
+  if (!apiKey) throw new Error('Falta la clau de l\'API d\'Anthropic (Servidor o ANTHROPIC_API_KEY)');
+  const client = new Anthropic({ apiKey });
 
   const dades = questions
     .map((q) => `- "${q.key}" (${q.label}): ${SHEET_HINTS[q.key] ?? `el que hi hagi al full sobre "${q.label}" per a aquest jugador`}. Format: ${formatHint(q)}`)
@@ -130,7 +133,9 @@ Format esperat: una llista amb un objecte per jugador, **en el mateix ordre que 
  * distribució oficial (lib/scrabble-tiles.ts).
  */
 async function checkBoardWithClaude(buffer: Buffer, mimeType: ClaudeImageType): Promise<BoardCheck | null> {
-  const client = new Anthropic();
+  const apiKey = await getAnthropicKey();
+  if (!apiKey) throw new Error('Falta la clau de l\'API d\'Anthropic (Servidor o ANTHROPIC_API_KEY)');
+  const client = new Anthropic({ apiKey });
   const lletres = Object.keys(TILE_DISTRIBUTION).filter((k) => k !== '?').join(', ');
 
   const prompt = `Ets un assistent que compta fitxes d'una foto d'un tauler d'Scrabble en català.

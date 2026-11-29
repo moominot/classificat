@@ -16,6 +16,24 @@ export async function setSetting(key: string, value: string): Promise<void> {
     .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
 }
 
+export async function deleteSetting(key: string): Promise<void> {
+  await db.delete(appSettings).where(eq(appSettings.key, key));
+}
+
+/**
+ * Clau de l'API d'Anthropic per llegir fotos (full de puntuació i tauler): la
+ * desada a Servidor té prioritat sobre la variable d'entorn `ANTHROPIC_API_KEY`.
+ */
+export async function getAnthropicKey(): Promise<string | null> {
+  return (await getSetting('anthropic_api_key')) || process.env.ANTHROPIC_API_KEY || null;
+}
+
+/** D'on surt la clau, sense revelar-la. */
+export async function getAnthropicKeySource(): Promise<'setting' | 'env' | 'none'> {
+  if (await getSetting('anthropic_api_key')) return 'setting';
+  return process.env.ANTHROPIC_API_KEY ? 'env' : 'none';
+}
+
 export interface BarrufConfig {
   apiUrl: string;
   apiKey: string;

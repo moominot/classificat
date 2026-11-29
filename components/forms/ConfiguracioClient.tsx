@@ -10,10 +10,12 @@ import { readError } from '@/lib/http';
 export default function ConfiguracioClient({
   barrufApiUrl,
   barrufApiKeyConfigured,
+  anthropicKeySource: anthropicKeySourceInicial,
   isSuperadmin,
 }: {
   barrufApiUrl: string;
   barrufApiKeyConfigured: boolean;
+  anthropicKeySource: 'setting' | 'env' | 'none';
   isSuperadmin: boolean;
 }) {
   const router = useRouter();
@@ -26,6 +28,32 @@ export default function ConfiguracioClient({
   const [test, setTest] = useState<{ status: 'idle' | 'loading' | 'ok' | 'error'; message?: string }>({
     status: 'idle',
   });
+
+  // Clau de l'API d'Anthropic (lectura de fotos amb Claude)
+  const [anthropicKey, setAnthropicKey] = useState('');
+  const [anthropicSource, setAnthropicSource] = useState(anthropicKeySourceInicial);
+  const [anthropicMsg, setAnthropicMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [anthropicLoading, setAnthropicLoading] = useState(false);
+
+  async function patchAnthropic(body: Record<string, unknown>, okText: string) {
+    setAnthropicLoading(true);
+    setAnthropicMsg(null);
+    const res = await fetch('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setAnthropicSource(data.anthropicKeySource);
+      setAnthropicKey('');
+      setAnthropicMsg({ ok: true, text: okText });
+      router.refresh();
+    } else {
+      setAnthropicMsg({ ok: false, text: await readError(res, 'Error en desar la clau') });
+    }
+    setAnthropicLoading(false);
+  }
 
   const fileRef = useRef<HTMLInputElement>(null);
   const [dbState, setDbState] = useState<{ status: 'idle' | 'loading' | 'restarting' | 'error'; message?: string }>({
@@ -175,12 +203,60 @@ export default function ConfiguracioClient({
       </Card>
       )}
 
+      {isSuperadmin && (
+      <Card>
+        <CardHeader><CardTitle>Claude (lectura de fotos)</CardTitle></CardHeader>
+        <p className="text-sm text-ink-3 -mt-2 mb-4">
+          Clau de l&apos;API d&apos;Anthropic per llegir el full de puntuació, i comptar les fitxes del tauler, a
+          partir de les fotos. Es crea a la consola d&apos;Anthropic (API keys); té cost per ús. Si no n&apos;hi
+          poses cap aquí, es fa servir la variable d&apos;entorn <code>ANTHROPIC_API_KEY</code> del servidor.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (anthropicKey.trim()) patchAnthropic({ anthropicApiKey: anthropicKey.trim() }, 'Clau desada.');
+          }}
+          className="space-y-3"
+        >
+          <p className="text-sm">
+            Estat:{' '}
+            {anthropicSource === 'setting' && <span className="text-win font-medium">configurada (desada aquí)</span>}
+            {anthropicSource === 'env' && <span className="text-win font-medium">configurada per variable d&apos;entorn</span>}
+            {anthropicSource === 'none' && <span className="text-loss font-medium">sense configurar</span>}
+          </p>
+          <Input
+            label="Clau de l'API d'Anthropic"
+            type="password"
+            autoComplete="off"
+            value={anthropicKey}
+            onChange={(e) => setAnthropicKey(e.target.value)}
+            placeholder={anthropicSource === 'setting' ? '•••••••• (deixa-ho en blanc per no canviar-la)' : 'sk-ant-…'}
+          />
+          {anthropicMsg && <p className={`text-sm ${anthropicMsg.ok ? 'text-win' : 'text-loss'}`}>{anthropicMsg.text}</p>}
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button type="submit" loading={anthropicLoading} disabled={!anthropicKey.trim()}>Desa</Button>
+            {anthropicSource === 'setting' && (
+              <Button
+                type="button"
+                variant="secondary"
+                className="text-loss"
+                disabled={anthropicLoading}
+                onClick={() => patchAnthropic({ clearAnthropicApiKey: true }, 'Clau esborrada.')}
+              >
+                Esborra la clau
+              </Button>
+            )}
+          </div>
+        </form>
+      </Card>
+      )}
+
       <Card>
         <CardHeader><CardTitle>Còpia de seguretat de la base de dades</CardTitle></CardHeader>
         <p className="text-sm text-ink-3 -mt-2 mb-4">
           Exporta tota la base de dades en un fitxer, o importa'n una per substituir l&apos;actual
           (p. ex. en passar a un altre ordinador). Les imatges pujades no hi van incloses. El fitxer
-          conté els comptes i la clau del BARRUF: guarda&apos;l amb cura.
+          conté els comptes i les claus (BARRUF i Anthropic): guarda&apos;l amb cura.
         </p>
         <div className="flex items-center gap-2 flex-wrap">
           <a href="/api/database/export" download>
