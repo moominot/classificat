@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 
 interface Taula { id: string; taula: number; jugadors: { nom: string; punts: number | null }[] }
 interface Aparellaments { ronda: number; fase: string | null; taules: Taula[] }
-export interface Columna { label: string; dreta?: boolean; gran?: boolean; ample?: boolean }
+export interface Columna { label: string; dreta?: boolean; gran?: boolean; ample?: boolean; /** Amplada mínima (CSS), perquè la columna no s'encongeixi. */ minW?: string }
 export interface Classificacio { id: string; titol: string; columnes: Columna[]; files: string[][] }
 
 /** Missatges entre el projector i el comandament (pestanyes del mateix navegador). */
@@ -176,7 +176,13 @@ export default function Projector({
             <thead>
               <tr className="text-left text-base uppercase tracking-wide text-ink-3 border-b-2 border-border">
                 {classActual.columnes.map((c) => (
-                  <th key={c.label} className={`px-3 py-2 ${c.dreta ? 'text-right' : ''} ${c.label === '#' ? 'w-20' : ''}`}>{c.label}</th>
+                  <th
+                    key={c.label}
+                    style={c.minW ? { minWidth: c.minW } : undefined}
+                    className={`px-3 py-2 whitespace-nowrap ${c.dreta ? 'text-right' : ''} ${c.label === '#' ? 'w-20' : ''}`}
+                  >
+                    {c.label}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -188,7 +194,8 @@ export default function Projector({
                     return (
                       <td
                         key={j}
-                        className={`px-3 tabular-nums ${c?.dreta ? 'text-right' : ''} ${
+                        style={c?.minW ? { minWidth: c.minW } : undefined}
+                        className={`px-3 tabular-nums ${c?.ample ? '' : 'whitespace-nowrap'} ${c?.dreta ? 'text-right' : ''} ${
                           j === 0 ? 'font-display font-black text-accent-ink'
                             : c?.gran ? 'font-display font-black'
                             : c?.ample ? 'font-semibold truncate max-w-0 w-full'

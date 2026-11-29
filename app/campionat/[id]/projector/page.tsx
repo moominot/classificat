@@ -75,7 +75,7 @@ export default async function ProjectorPage({
         { label: '#' },
         { label: 'Jugador', ample: true },
         { label: 'Partides', dreta: true },
-        { label: 'V-E-D', dreta: true },
+        { label: 'V-E-D', dreta: true, minW: '10rem' },
         { label: 'Punts', dreta: true, gran: true },
       ],
       files: vista.standings.map((s) => [
@@ -111,7 +111,7 @@ export default async function ProjectorPage({
         id: q.key,
         titol: q.label,
         columnes: paraula
-          ? [{ label: '#' }, { label: 'Jugador', ample: true }, { label: 'Paraula' }, { label: 'Punts', dreta: true, gran: true }]
+          ? [{ label: '#' }, { label: 'Jugador', ample: true }, { label: 'Paraula', minW: '18rem' }, { label: 'Punts', dreta: true, gran: true }]
           : [{ label: '#' }, { label: 'Jugador', ample: true }, { label: 'Total', dreta: true, gran: true }],
         files,
       });
