@@ -273,6 +273,15 @@ console.log('\n=== Rei del turó hereta la classificació general ===');
   check('sense la fase posterior ni ella mateixa', carryPhaseIdsFor({ id: 'k', order: 3, config: koth }, phases).includes('z'), false);
 }
 
+console.log('\n=== Herència de classificació (Suís) ===');
+{
+  const phases = [{ id: 'a', order: 1 }, { id: 'b', order: 2 }, { id: 'c', order: 3 }];
+  const sw = (extra: object) => ({ ...SWISS_CONFIG, ...extra }) as SwissConfig;
+  check('llistat antic (sense opció): només les marcades', carryPhaseIdsFor({ id: 'c', order: 3, config: sw({ carryStandingsFromPhaseIds: ['b'] }) }, phases), ['b']);
+  check('hereta tot: totes les anteriors', carryPhaseIdsFor({ id: 'c', order: 3, config: sw({ inheritStandings: true }) }, phases), ['a', 'b']);
+  check('no hereta: cap', carryPhaseIdsFor({ id: 'c', order: 3, config: sw({ inheritStandings: false, carryStandingsFromPhaseIds: ['b'] }) }, phases), []);
+}
+
 // ─── Taules de més de dos (§12.2) ─────────────────────────────────────────────
 
 console.log('\n=== Taules de quatre ===');

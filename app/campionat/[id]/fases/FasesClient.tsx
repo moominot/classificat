@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { inheritsStandings } from '@/lib/pairing/carry';
 import { useRouter } from 'next/navigation';
 import { useCanManage } from '@/components/ViewerContext';
 import Button from '@/components/ui/Button';
@@ -745,20 +746,20 @@ function describeConfig(config: PhaseConfig, tagMap: Map<string, string>): strin
   }
   if (config.method === 'swiss_fide') {
     const base = config.scope === 'intra_tag' ? `FIDE Dutch per etiqueta (${noms(config.tagIds)})` : 'FIDE Dutch global';
-    return config.carryStandingsFromPhaseIds.length > 0
+    return inheritsStandings(config)
       ? `${base} · Hereta classificació de fases anteriors`
       : `${base} · Classificació independent`;
   }
   if (config.method === 'swiss') {
     const base = config.scope === 'intra_tag' ? `Suís per etiqueta (${noms(config.tagIds)})` : 'Suís global';
-    return config.carryStandingsFromPhaseIds.length > 0
+    return inheritsStandings(config)
       ? `${base} · Hereta classificació de fases anteriors`
       : `${base} · Classificació independent`;
   }
   if (config.method === 'king_of_the_hill') {
     const top = config.topN ? `Top ${config.topN}` : 'Tots';
     const base = config.scope === 'intra_tag' ? `${top} per etiqueta (${noms(config.tagIds)})` : top;
-    return `${base} · ${config.carryStandingsFromPhaseIds.length > 0 ? 'Hereta classificació' : 'Classificació independent'}`;
+    return `${base} · ${inheritsStandings(config) ? 'Hereta classificació' : 'Classificació independent'}`;
   }
   return '';
 }
@@ -794,7 +795,7 @@ function EditarFaseForm({
 
   const swissConfig = fase.method === 'swiss' ? (fase.config as SwissConfig) : null;
   const [swissAvoidRematches, setSwissAvoidRematches] = useState(swissConfig?.avoidRematches ?? true);
-  const [swissCarry, setSwissCarry] = useState<string[]>(swissConfig?.carryStandingsFromPhaseIds ?? []);
+  const [swissCarry, setSwissCarry] = useState<boolean>(swissConfig ? inheritsStandings(swissConfig) : false);
   const [swissSeedingCriteria, setSwissSeedingCriteria] = useState<SeedingCriterion[]>(
     swissConfig?.seedingCriteria?.length ? swissConfig.seedingCriteria : [...DEFAULT_SEEDING_CRITERIA]
   );
@@ -805,7 +806,7 @@ function EditarFaseForm({
   const swissFideConfig = fase.method === 'swiss_fide' ? (fase.config as SwissFideConfig) : null;
   const [swissFideScope, setSwissFideScope] = useState<'all' | 'intra_tag'>(swissFideConfig?.scope ?? 'all');
   const [swissFideTagIds, setSwissFideTagIds] = useState<string[]>(swissFideConfig?.tagIds ?? []);
-  const [swissFideCarry, setSwissFideCarry] = useState<string[]>(swissFideConfig?.carryStandingsFromPhaseIds ?? []);
+  const [swissFideCarry, setSwissFideCarry] = useState<boolean>(swissFideConfig ? inheritsStandings(swissFideConfig) : false);
   const [swissFideExpectedRounds, setSwissFideExpectedRounds] = useState(
     swissFideConfig?.expectedRounds?.toString() ?? ''
   );
@@ -827,7 +828,7 @@ function EditarFaseForm({
   const [kothTopN, setKothTopN] = useState(kothConfig?.topN?.toString() ?? '');
   const [kothScope, setKothScope] = useState<'all' | 'intra_tag'>(kothConfig?.scope ?? 'all');
   const [kothTagIds, setKothTagIds] = useState<string[]>(kothConfig?.tagIds ?? []);
-  const [kothCarry, setKothCarry] = useState<string[]>(kothConfig?.carryStandingsFromPhaseIds ?? []);
+  const [kothCarry, setKothCarry] = useState<boolean>(kothConfig ? inheritsStandings(kothConfig) : true);
   const [kothExclusions, setKothExclusions] = useState<EntryPairExclusion[]>(kothConfig?.entryExclusions ?? []);
 
   const [apila, setApila] = useState<boolean>(
@@ -851,7 +852,8 @@ function EditarFaseForm({
         method: 'swiss_fide',
         scope: swissFideScope,
         tagIds: swissFideScope === 'all' ? [] : swissFideTagIds,
-        carryStandingsFromPhaseIds: swissFideCarry,
+        carryStandingsFromPhaseIds: [],
+        inheritStandings: swissFideCarry,
         expectedRounds: swissFideExpectedRounds ? parseInt(swissFideExpectedRounds) : undefined,
         entryExclusions: cleanEntryExclusions(swissFideExclusions),
       };
@@ -862,7 +864,8 @@ function EditarFaseForm({
         avoidRematches: swissAvoidRematches,
         byeHandling: swissConfig?.byeHandling ?? 'lowest_ranked',
         scoreGroupWindowSize: swissConfig?.scoreGroupWindowSize ?? 2,
-        carryStandingsFromPhaseIds: swissCarry,
+        carryStandingsFromPhaseIds: [],
+        inheritStandings: swissCarry,
         seedingCriteria: swissSeedingCriteria,
         scope: swissScope,
         tagIds: swissScope === 'all' ? [] : swissTagIds,
@@ -886,7 +889,8 @@ function EditarFaseForm({
       return {
         method: 'king_of_the_hill',
         topN: kothTopN ? parseInt(kothTopN) : null,
-        carryStandingsFromPhaseIds: kothCarry,
+        carryStandingsFromPhaseIds: [],
+        inheritStandings: kothCarry,
         scope: kothScope,
         tagIds: kothScope === 'all' ? [] : kothTagIds,
         entryExclusions: cleanEntryExclusions(kothExclusions),
@@ -1105,20 +1109,20 @@ function NovaFaseForm({
   const [rrPartir, setRrPartir] = useState(false);
   const [rrTagExclusions, setRrTagExclusions] = useState<TagPairExclusion[]>([]);
   const [swissAvoidRematches, setSwissAvoidRematches] = useState(true);
-  const [swissCarry, setSwissCarry] = useState<string[]>([]);
+  const [swissCarry, setSwissCarry] = useState(false);
   const [swissSeedingCriteria, setSwissSeedingCriteria] = useState<SeedingCriterion[]>([...DEFAULT_SEEDING_CRITERIA]);
   const [swissScope, setSwissScope] = useState<'all' | 'intra_tag'>('all');
   const [swissTagIds, setSwissTagIds] = useState<string[]>([]);
   const [swissExclusions, setSwissExclusions] = useState<EntryPairExclusion[]>([]);
   const [swissFideScope, setSwissFideScope] = useState<'all' | 'intra_tag'>('all');
   const [swissFideTagIds, setSwissFideTagIds] = useState<string[]>([]);
-  const [swissFideCarry, setSwissFideCarry] = useState<string[]>([]);
+  const [swissFideCarry, setSwissFideCarry] = useState(false);
   const [swissFideExpectedRounds, setSwissFideExpectedRounds] = useState('');
   const [swissFideExclusions, setSwissFideExclusions] = useState<EntryPairExclusion[]>([]);
   const [kothTopN, setKothTopN] = useState('');
   const [kothScope, setKothScope] = useState<'all' | 'intra_tag'>('all');
   const [kothTagIds, setKothTagIds] = useState<string[]>([]);
-  const [kothCarry, setKothCarry] = useState<string[]>([]);
+  const [kothCarry, setKothCarry] = useState(true);
   const [kothExclusions, setKothExclusions] = useState<EntryPairExclusion[]>([]);
 
   const nextStart = fases.length > 0
@@ -1144,7 +1148,8 @@ function NovaFaseForm({
         method: 'swiss_fide',
         scope: swissFideScope,
         tagIds: swissFideScope === 'all' ? [] : swissFideTagIds,
-        carryStandingsFromPhaseIds: swissFideCarry,
+        carryStandingsFromPhaseIds: [],
+        inheritStandings: swissFideCarry,
         expectedRounds: swissFideExpectedRounds ? parseInt(swissFideExpectedRounds) : undefined,
         entryExclusions: cleanEntryExclusions(swissFideExclusions),
       };
@@ -1155,7 +1160,8 @@ function NovaFaseForm({
         avoidRematches: swissAvoidRematches,
         byeHandling: 'lowest_ranked',
         scoreGroupWindowSize: 2,
-        carryStandingsFromPhaseIds: swissCarry,
+        carryStandingsFromPhaseIds: [],
+        inheritStandings: swissCarry,
         seedingCriteria: swissSeedingCriteria,
         scope: swissScope,
         tagIds: swissScope === 'all' ? [] : swissTagIds,
@@ -1178,7 +1184,8 @@ function NovaFaseForm({
       return {
         method: 'king_of_the_hill',
         topN: kothTopN ? parseInt(kothTopN) : null,
-        carryStandingsFromPhaseIds: kothCarry,
+        carryStandingsFromPhaseIds: [],
+        inheritStandings: kothCarry,
         scope: kothScope,
         tagIds: kothScope === 'all' ? [] : kothTagIds,
         entryExclusions: cleanEntryExclusions(kothExclusions),
@@ -1743,8 +1750,8 @@ function ConfigSwiss({
 }: {
   avoidRematches: boolean;
   setAvoidRematches: (v: boolean) => void;
-  carry: string[];
-  setCarry: (v: string[]) => void;
+  carry: boolean;
+  setCarry: (v: boolean) => void;
   seedingCriteria: SeedingCriterion[];
   setSeedingCriteria: (v: SeedingCriterion[]) => void;
   scope: 'all' | 'intra_tag';
@@ -1772,20 +1779,20 @@ function ConfigSwiss({
       <SeedingCriteriaPicker value={seedingCriteria} onChange={setSeedingCriteria} />
 
       {fases.length > 0 && (
-        <div>
-          <p className="text-sm font-medium text-ink-2 mb-1">Heretar classificació de:</p>
-          {fases.map(f => (
-            <label key={f.id} className="flex items-center gap-2 text-sm text-ink-2">
-              <input
-                type="checkbox"
-                checked={carry.includes(f.id)}
-                onChange={e => setCarry(e.target.checked ? [...carry, f.id] : carry.filter(x => x !== f.id))}
-                className="accent-current text-accent"
-              />
-              Fase {f.order}: {f.name} (rondes {f.startRound}–{f.endRound})
-            </label>
-          ))}
-        </div>
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={carry}
+            onChange={e => setCarry(e.target.checked)}
+            className="mt-1 accent-current text-accent"
+          />
+          <span>
+            <span className="block text-sm font-medium text-ink-2">Heretar la classificació de les fases anteriors</span>
+            <span className="block text-xs text-ink-3">
+              Compten tots els resultats de les fases anteriors, a més dels d&apos;aquesta. Si no es marca, la classificació parteix de zero.
+            </span>
+          </span>
+        </label>
       )}
     </div>
   );
@@ -1799,8 +1806,8 @@ function ConfigSwissFide({
   setScope: (v: 'all' | 'intra_tag') => void;
   tagIds: string[];
   setTagIds: (v: string[]) => void;
-  carry: string[];
-  setCarry: (v: string[]) => void;
+  carry: boolean;
+  setCarry: (v: boolean) => void;
   expectedRounds: string;
   setExpectedRounds: (v: string) => void;
   fases: Fase[];
@@ -1829,20 +1836,20 @@ function ConfigSwissFide({
         Indica el total de rondes per optimitzar l&apos;assignació del bye a les darreres rondes.
       </p>
       {fases.length > 0 && (
-        <div>
-          <p className="text-sm font-medium text-ink-2 mb-1">Heretar classificació de:</p>
-          {fases.map(f => (
-            <label key={f.id} className="flex items-center gap-2 text-sm text-ink-2">
-              <input
-                type="checkbox"
-                checked={carry.includes(f.id)}
-                onChange={e => setCarry(e.target.checked ? [...carry, f.id] : carry.filter(x => x !== f.id))}
-                className="accent-current text-accent"
-              />
-              Fase {f.order}: {f.name} (rondes {f.startRound}–{f.endRound})
-            </label>
-          ))}
-        </div>
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={carry}
+            onChange={e => setCarry(e.target.checked)}
+            className="mt-1 accent-current text-accent"
+          />
+          <span>
+            <span className="block text-sm font-medium text-ink-2">Heretar la classificació de les fases anteriors</span>
+            <span className="block text-xs text-ink-3">
+              Compten tots els resultats de les fases anteriors, a més dels d&apos;aquesta. Si no es marca, la classificació parteix de zero.
+            </span>
+          </span>
+        </label>
       )}
     </div>
   );
@@ -1962,8 +1969,8 @@ function ConfigKotH({
   setScope: (v: 'all' | 'intra_tag') => void;
   tagIds: string[];
   setTagIds: (v: string[]) => void;
-  carry: string[];
-  setCarry: (v: string[]) => void;
+  carry: boolean;
+  setCarry: (v: boolean) => void;
   fases: Fase[];
   tags: Tag[];
   entrants: EntrantOption[];
@@ -1984,20 +1991,20 @@ function ConfigKotH({
       <TagScopePicker scope={scope} setScope={setScope} tagIds={tagIds} setTagIds={setTagIds} tags={tags} />
       <EntryExclusionsEditor entrants={entrants} rules={exclusions} setRules={setExclusions} />
       {fases.length > 0 && (
-        <div>
-          <p className="text-sm font-medium text-ink-2 mb-1">Heretar classificació de:</p>
-          {fases.map(f => (
-            <label key={f.id} className="flex items-center gap-2 text-sm text-ink-2">
-              <input
-                type="checkbox"
-                checked={carry.includes(f.id)}
-                onChange={e => setCarry(e.target.checked ? [...carry, f.id] : carry.filter(x => x !== f.id))}
-                className="accent-current text-accent"
-              />
-              Fase {f.order}: {f.name}
-            </label>
-          ))}
-        </div>
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={carry}
+            onChange={e => setCarry(e.target.checked)}
+            className="mt-1 accent-current text-accent"
+          />
+          <span>
+            <span className="block text-sm font-medium text-ink-2">Heretar la classificació de les fases anteriors</span>
+            <span className="block text-xs text-ink-3">
+              Compten tots els resultats de les fases anteriors, a més dels d&apos;aquesta. Si no es marca, la classificació parteix de zero.
+            </span>
+          </span>
+        </label>
       )}
     </div>
   );

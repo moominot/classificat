@@ -146,6 +146,8 @@ export interface SwissConfig {
   byeHandling: ByeHandling;
   scoreGroupWindowSize: number;
   carryStandingsFromPhaseIds: string[];
+  /** Hereta la classificació de totes les fases anteriors. Sense valor: segons la llista antiga (Rei del turó: sí). */
+  inheritStandings?: boolean;
   seedingCriteria: SeedingCriterion[];
   scope: 'all' | 'intra_tag';
   tagIds: string[];
@@ -161,6 +163,8 @@ export interface SwissFideConfig {
   /** Apila la classificació general per aquestes etiquetes. Sense valor = sí (fases d'abans de l'opció). */
   stackStandings?: boolean;
   carryStandingsFromPhaseIds: string[];
+  /** Hereta la classificació de totes les fases anteriors. Sense valor: segons la llista antiga (Rei del turó: sí). */
+  inheritStandings?: boolean;
   expectedRounds?: number;
   entryExclusions: EntryPairExclusion[];
 }
@@ -203,6 +207,8 @@ export interface KingOfTheHillConfig {
   method: 'king_of_the_hill';
   topN?: number | null;
   carryStandingsFromPhaseIds: string[];
+  /** Hereta la classificació de totes les fases anteriors. Sense valor: segons la llista antiga (Rei del turó: sí). */
+  inheritStandings?: boolean;
   scope: 'all' | 'intra_tag';
   tagIds: string[];
   /** Apila la classificació general per aquestes etiquetes. Sense valor = sí (fases d'abans de l'opció). */
