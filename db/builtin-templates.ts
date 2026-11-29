@@ -20,17 +20,17 @@ const PROFILES: Array<{ id: string; name: string; config: { questions: GameProfi
         {
           key: 'score', type: 'value', scope: 'participant', label: 'Resultat',
           answerType: 'number', aggregate: 'sum', usableAsTiebreaker: true,
-          showInRanking: false, order: 1,
+          showInRanking: false, order: 1, aiRead: true,
         },
         {
           key: 'bingos', type: 'value', scope: 'participant', label: 'Bingos',
           answerType: 'number', aggregate: 'sum', usableAsTiebreaker: true,
-          showInRanking: true, order: 2,
+          showInRanking: true, order: 2, aiRead: true,
         },
         {
           key: 'best_word', type: 'wordvalue', scope: 'participant', label: 'Millor jugada',
           label1: 'Paraula', label2: 'Punts', aggregate: 'max', usableAsTiebreaker: true,
-          showInRanking: true, order: 3,
+          showInRanking: true, order: 3, aiRead: true,
         },
         {
           key: 'sheet_image', type: 'image', scope: 'match', label: 'Full de puntuació',

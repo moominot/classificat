@@ -261,6 +261,8 @@ export interface GameProfileQuestion {
   aggregate: QuestionAggregate;
   usableAsTiebreaker: boolean;
   showInRanking: boolean;
+  /** Claude la busca a la foto del full. Sense valor: sí per a score, bingos i best_word. */
+  aiRead?: boolean;
   order: number;
 }
 

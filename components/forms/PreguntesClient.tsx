@@ -35,6 +35,8 @@ interface Question {
   /** Com s'agrega la resposta per convertir-la en mètrica de classificació (§12.1). */
   aggregate: QuestionAggregate;
   showInRanking: boolean;
+  /** Claude la busca a la foto del full de puntuació. */
+  aiRead: boolean;
   order: number;
 }
 
@@ -51,6 +53,11 @@ function subLabel(q: Question) {
 }
 
 function canRank(scope: QScope, type: QType) {
+  return scope === 'participant' && type !== 'image';
+}
+
+/** Claude només pot llegir dades d'un jugador (valor o paraula + valor), no fotos ni respostes de partida. */
+function canAiRead(scope: QScope, type: QType) {
   return scope === 'participant' && type !== 'image';
 }
 
@@ -80,6 +87,7 @@ export default function PreguntesClient({
   const [scope, setScope] = useState<QScope>('participant');
   const [answerType, setAnswerType] = useState<AnswerType>('text');
   const [showInRanking, setShowInRanking] = useState(false);
+  const [aiRead, setAiRead] = useState(false);
   const [aggregate, setAggregate] = useState<QuestionAggregate>('none');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -97,6 +105,7 @@ export default function PreguntesClient({
     setScope('participant');
     setAnswerType('text');
     setShowInRanking(false);
+    setAiRead(false);
     setAggregate('none');
     setError('');
     setPanelOpen(true);
@@ -111,6 +120,7 @@ export default function PreguntesClient({
     setScope(q.scope);
     setAnswerType(q.answerType ?? 'text');
     setShowInRanking(q.showInRanking);
+    setAiRead(q.aiRead);
     setAggregate(q.aggregate);
     setError('');
     setPanelOpen(true);
@@ -135,6 +145,7 @@ export default function PreguntesClient({
           label1: type === 'wordvalue' ? label1 : null,
           label2: type === 'wordvalue' ? label2 : null,
           showInRanking: canRank(scope, type) && showInRanking,
+          aiRead: canAiRead(scope, type) && aiRead,
           aggregate: canRank(scope, type) ? aggregate : 'none',
         }
       : {
@@ -145,6 +156,7 @@ export default function PreguntesClient({
           label2: type === 'wordvalue' ? label2 : null,
           answerType: type === 'value' ? answerType : null,
           showInRanking: canRank(scope, type) && showInRanking,
+          aiRead: canAiRead(scope, type) && aiRead,
           aggregate: canRank(scope, type) ? aggregate : 'none',
         };
 
@@ -245,6 +257,11 @@ export default function PreguntesClient({
                       <span className="text-[10.5px] font-semibold px-2.5 py-1 rounded-full bg-surface-2 text-ink-3 whitespace-nowrap">
                         {q.scope === 'match' ? 'Per partida' : 'Per jugador'}
                       </span>
+                      {q.aiRead && (
+                        <span title="Claude la llegeix de la foto del full" className="text-[10.5px] font-semibold text-win whitespace-nowrap">
+                          ✦ Claude
+                        </span>
+                      )}
                       {q.showInRanking && (
                         <span title="Té pestanya de rànquing a Classificació" className="text-[10.5px] font-semibold text-accent-ink whitespace-nowrap">
                           ↑ Rànquing
@@ -376,6 +393,24 @@ export default function PreguntesClient({
               <p className="text-xs text-ink-3 bg-surface-2 rounded-lg px-3 py-2">
                 Es mostrarà un botó de &quot;Fes o puja una foto&quot; en aquest pas del formulari.
               </p>
+            )}
+
+            {canAiRead(scope, type) && (
+              <label className="flex items-start gap-2.5 bg-surface-2 rounded-xl px-3 py-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={aiRead}
+                  onChange={e => setAiRead(e.target.checked)}
+                  className="mt-0.5 accent-accent"
+                />
+                <span>
+                  <span className="block text-xs font-semibold text-ink">Que Claude la busqui a la foto del full</span>
+                  <span className="block text-xs text-ink-3 mt-0.5">
+                    En pujar la foto, omple aquesta resposta de cada jugador. Les fotos passen a ser els primers
+                    passos del formulari. Cal tenir la clau de l&apos;API d&apos;Anthropic al servidor.
+                  </span>
+                </span>
+              </label>
             )}
 
             {canRank(scope, type) && (

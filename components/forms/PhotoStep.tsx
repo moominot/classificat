@@ -4,16 +4,11 @@ import { useRef, useState } from 'react';
 import { readError } from '@/lib/http';
 
 /**
- * El que l'OCR llegeix del full, **per participant** i en el mateix ordre que
- * s'han enviat els noms. Amb taules de més de dos ja no hi caben camps fixos
- * p1/p2 (docs/pla-rols.md §12.2).
+ * El que Claude llegeix del full, **per participant** (en el mateix ordre que
+ * s'han enviat els noms) i per clau de pregunta: només les marcades com a
+ * «que Claude la busqui» a la configuració del formulari.
  */
-export interface OcrParticipantFields {
-  score: number | null;
-  bingos: number | null;
-  bestWord: string | null;
-  bestWordScore: number | null;
-}
+export type OcrParticipantFields = Record<string, { text: string | null; number: number | null }>;
 
 interface Props {
   matchId: string;

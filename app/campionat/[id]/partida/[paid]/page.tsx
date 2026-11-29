@@ -49,6 +49,11 @@ export default async function PartidaDetallPage({
     loadEntrants(id),
   ]);
 
+  // Si Claude llegeix alguna resposta de la foto, les fotos van abans de les preguntes.
+  const perFormulari = questions.some((q) => q.aiRead)
+    ? [...questions.filter((q) => q.type === 'image'), ...questions.filter((q) => q.type !== 'image')]
+    : questions;
+
   const partida = partides.find((p) => p.id === paid);
   if (!partida) notFound();
 
@@ -262,7 +267,7 @@ export default async function PartidaDetallPage({
           tournamentId={id}
           roundId={round.id}
           potEditar={potEditar}
-          questions={questions}
+          questions={perFormulari}
           existingAnswers={respostes}
           properaRonda={preguntaContinuar ? properaRonda : null}
           continuaInicial={continuaInicial}

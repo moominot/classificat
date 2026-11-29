@@ -386,6 +386,8 @@ export const questionDefinitions = sqliteTable('question_definitions', {
   aggregate:          text('aggregate').$type<QuestionAggregate>().notNull().default('none'),
   usableAsTiebreaker: integer('usable_as_tiebreaker', { mode: 'boolean' }).notNull().default(false),
   showInRanking:      integer('show_in_ranking', { mode: 'boolean' }).notNull().default(false),
+  /** Claude la busca a la foto del full de puntuació i omple la resposta. */
+  aiRead:             integer('ai_read', { mode: 'boolean' }).notNull().default(false),
   order:              integer('order').notNull().default(0),
   createdAt:          integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
 }, (t) => [

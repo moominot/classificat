@@ -80,6 +80,7 @@ export async function POST(req: Request, { params }: Params) {
     aggregate: finalAggregate,
     usableAsTiebreaker: finalAggregate !== 'none',
     showInRanking: canAggregate && !!showInRanking,
+    aiRead: scope === 'participant' && type !== 'image' && !!body.aiRead,
     order: existing.length + 1,
   };
 

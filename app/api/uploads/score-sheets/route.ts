@@ -1,24 +1,26 @@
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import Anthropic from '@anthropic-ai/sdk';
 import { db } from '@/db';
-import { matchParticipants, matches, rounds } from '@/db/schema';
+import { matchParticipants, matches, questionDefinitions, rounds } from '@/db/schema';
 import { canManageTournament, canReportResult, getViewer } from '@/lib/authz';
 
 /**
- * Camps que l'OCR intenta llegir d'un full de puntuació, **per participant**.
- *
- * Abans eren camps fixos p1/p2; ara la llista té tants elements com jugadors a
- * la taula, en el mateix ordre que els noms rebuts.
+ * El que Claude llegeix del full, **per participant** i per clau de pregunta
+ * (només les marcades com a «que Claude la busqui» a Preguntes).
  */
-export interface OcrParticipantFields {
-  score: number | null;
-  bingos: number | null;
-  bestWord: string | null;
-  bestWordScore: number | null;
-}
+export type OcrParticipantFields = Record<string, { text: string | null; number: number | null }>;
+
+type AiQuestion = typeof questionDefinitions.$inferSelect;
+
+/** Pistes sobre on és cada dada al full "Scrabble Pòrtol"; les preguntes pròpies es busquen pel seu text. */
+const SHEET_HINTS: Record<string, string> = {
+  score: 'la "PUNTUACIÓ FINAL" de la seva columna (NO el darrer Subtotal)',
+  bingos: 'el "Total scrabbles" de la seva columna (els scrabbles/bingos són les puntuacions encerclades a la columna "Punts")',
+  best_word: 'a "Millor jugada:" la paraula (en majúscules) i la puntuació numèrica que hi ha al costat',
+};
 
 const CLAUDE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const;
 type ClaudeImageType = (typeof CLAUDE_IMAGE_TYPES)[number];
@@ -37,20 +39,27 @@ function detectMimeType(buf: Buffer): ClaudeImageType {
 }
 
 function emptyFields(count: number): OcrParticipantFields[] {
-  return Array.from({ length: count }, () => ({
-    score: null,
-    bingos: null,
-    bestWord: null,
-    bestWordScore: null,
-  }));
+  return Array.from({ length: count }, () => ({}));
+}
+
+/** Format del JSON que es demana per a una pregunta, segons el seu tipus. */
+function formatHint(q: AiQuestion): string {
+  if (q.type === 'wordvalue') return '{"text":"PARAULA","number":98}';
+  return q.answerType === 'number' ? '123' : '"text"';
 }
 
 async function extractWithClaude(
   buffer: Buffer,
   mimeType: ClaudeImageType,
-  names: string[]
+  names: string[],
+  questions: AiQuestion[]
 ): Promise<OcrParticipantFields[]> {
   const client = new Anthropic();
+
+  const dades = questions
+    .map((q) => `- "${q.key}" (${q.label}): ${SHEET_HINTS[q.key] ?? `el que hi hagi al full sobre "${q.label}" per a aquest jugador`}. Format: ${formatHint(q)}`)
+    .join('\n');
+  const exemple = questions.map((q) => `"${q.key}":${formatHint(q)}`).join(',');
 
   const prompt = `Ets un assistent d'extracció de dades de fulls de puntuació de Scrabble en català (full "Scrabble Pòrtol").
 
@@ -61,22 +70,17 @@ ESTRUCTURA DEL FULL:
 - Una meitat per jugador, amb el seu nom a la capçalera
 - Cada meitat té columnes: Jugada | Punts | Subtotal (fins a 22 files numerades al centre)
 - Sota la taula: "Punts fixtes faristol" i "Penalització temps excedit"
-- Fila destacada en negreta: "PUNTUACIÓ FINAL" → és la puntuació definitiva de cada jugador
+- Fila destacada en negreta: "PUNTUACIÓ FINAL"
 - Sota PUNTUACIÓ FINAL: "Millor jugada:" (paraula i puntuació al costat)
 - Última fila: "Total scrabbles" (nombre de bingos)
 
-REGLES D'EXTRACCIÓ:
-- Identifica quina columna pertany a cada jugador llegint els noms escrits
-- score: "PUNTUACIÓ FINAL" de la seva columna (NO el darrer Subtotal)
-- bingos: "Total scrabbles" de la seva columna
-- bestWord: paraula de "Millor jugada:" (en majúscules)
-- bestWordScore: puntuació numèrica al costat de "Millor jugada:"
-- Els scrabbles/bingos es reconeixen perquè la puntuació a la columna "Punts" apareix encerclada
+DADES A EXTREURE, per a cada jugador (identifica la seva columna llegint els noms escrits):
+${dades}
 
-Si un camp és il·legible o buit, retorna null. Respon ÚNICAMENT amb el JSON, sense cap text addicional.
+Si una dada és il·legible o buida, retorna null. Respon ÚNICAMENT amb el JSON, sense cap text addicional.
 
 Format esperat: una llista amb un objecte per jugador, **en el mateix ordre que t'he donat els noms**:
-{"participants":[{"score":423,"bingos":2,"bestWord":"QUIXOTS","bestWordScore":98},{"score":387,"bingos":1,"bestWord":"FUGIDA","bestWordScore":34}]}`;
+{"participants":[{${exemple}}]}`;
 
   const message = await client.messages.create({
     model: 'claude-sonnet-4-6',
@@ -104,12 +108,19 @@ Format esperat: una llista amb un objecte per jugador, **en el mateix ordre que 
 
   return names.map((_, i) => {
     const row = (rows[i] ?? {}) as Record<string, unknown>;
-    return {
-      score: toInt(row.score),
-      bingos: toInt(row.bingos),
-      bestWord: toStr(row.bestWord),
-      bestWordScore: toInt(row.bestWordScore),
-    };
+    const fields: OcrParticipantFields = {};
+    for (const q of questions) {
+      const raw = row[q.key];
+      if (q.type === 'wordvalue') {
+        const obj = (raw ?? {}) as Record<string, unknown>;
+        fields[q.key] = { text: toStr(obj.text, true), number: toInt(obj.number) };
+      } else if (q.answerType === 'number') {
+        fields[q.key] = { text: null, number: toInt(raw) };
+      } else {
+        fields[q.key] = { text: toStr(raw), number: null };
+      }
+    }
+    return fields;
   });
 }
 
@@ -118,9 +129,9 @@ function toInt(value: unknown): number | null {
   return isNaN(n) ? null : n;
 }
 
-function toStr(value: unknown): string | null {
+function toStr(value: unknown, upper = false): string | null {
   if (value == null || value === 'null' || value === '') return null;
-  return String(value).toUpperCase();
+  return upper ? String(value).toUpperCase() : String(value);
 }
 
 /**
@@ -200,9 +211,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ url, participants: emptyFields(participants.length) }, { status: 201 });
   }
 
+  // Només es llegeix el que l'admin ha marcat a Preguntes («que Claude la busqui»).
+  const aiQuestions = (
+    await db
+      .select()
+      .from(questionDefinitions)
+      .where(and(eq(questionDefinitions.tournamentId, row.tournamentId), eq(questionDefinitions.aiRead, true)))
+  ).filter((q) => q.scope === 'participant' && q.type !== 'image');
+
   let fields = emptyFields(names.length || participants.length);
   try {
-    if (names.length > 0) fields = await extractWithClaude(buffer, mimeType, names);
+    if (names.length > 0 && aiQuestions.length > 0) fields = await extractWithClaude(buffer, mimeType, names, aiQuestions);
   } catch (err) {
     console.error('Claude OCR error:', err);
   }

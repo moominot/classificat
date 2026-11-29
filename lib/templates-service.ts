@@ -79,6 +79,7 @@ export async function snapshotTournament(tournamentId: string): Promise<Template
       aggregate: q.aggregate,
       usableAsTiebreaker: q.usableAsTiebreaker,
       showInRanking: q.showInRanking,
+      aiRead: q.aiRead,
       order: q.order,
     })),
     phases: phaseRows.map((p) => ({
@@ -127,6 +128,7 @@ export function applyTemplate(
           aggregate: q.aggregate,
           usableAsTiebreaker: q.usableAsTiebreaker,
           showInRanking: q.showInRanking,
+          aiRead: q.aiRead ?? ['score', 'bingos', 'best_word'].includes(q.key),
           order: q.order,
         }))
       )

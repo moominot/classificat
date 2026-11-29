@@ -18,6 +18,8 @@ export interface QuestionDef {
   label1: string | null;
   label2: string | null;
   answerType: 'text' | 'number' | null;
+  /** Claude la busca a la foto del full. */
+  aiRead?: boolean;
 }
 
 export interface ExistingAnswer {
@@ -124,33 +126,26 @@ export default function FormulariResultatWizard({
     setValues((v) => ({ ...v, [key]: { ...(v[key] ?? EMPTY_SLOT), ...patch } }));
   }
 
-  /** L'OCR arriba per participant, en ordre de cadira. */
+  /** L'OCR arriba per participant (en ordre de cadira) i per clau de pregunta. */
   function applyOcr(fields: OcrParticipantFields[]) {
     setValues((v) => {
       const next = { ...v };
-      const scoreQ = questions.find((q) => q.key === 'score');
-      const bingosQ = questions.find((q) => q.key === 'bingos');
-      const wordQ = questions.find((q) => q.key === 'best_word');
+      const llegides = questions.filter((q) => q.aiRead && q.scope === 'participant' && q.type !== 'image');
 
       participants.forEach((participant, i) => {
-        const read = fields[i];
-        if (!read) return;
-
-        if (scoreQ && read.score != null) {
-          const key = slotKey(scoreQ.id, participant.entryId);
-          next[key] = { ...(next[key] ?? EMPTY_SLOT), number: String(read.score) };
-        }
-        if (bingosQ && read.bingos != null) {
-          const key = slotKey(bingosQ.id, participant.entryId);
-          next[key] = { ...(next[key] ?? EMPTY_SLOT), number: String(read.bingos) };
-        }
-        if (wordQ && read.bestWord) {
-          const key = slotKey(wordQ.id, participant.entryId);
-          next[key] = {
-            ...(next[key] ?? EMPTY_SLOT),
-            text: read.bestWord,
-            number: read.bestWordScore != null ? String(read.bestWordScore) : next[key]?.number ?? '',
-          };
+        for (const q of llegides) {
+          const read = fields[i]?.[q.key];
+          if (!read) continue;
+          const key = slotKey(q.id, participant.entryId);
+          const actual = next[key] ?? EMPTY_SLOT;
+          if (q.type === 'wordvalue') {
+            if (!read.text) continue;
+            next[key] = { ...actual, text: read.text, number: read.number != null ? String(read.number) : actual.number };
+          } else if (q.answerType === 'number') {
+            if (read.number != null) next[key] = { ...actual, number: String(read.number) };
+          } else if (read.text) {
+            next[key] = { ...actual, text: read.text };
+          }
         }
       });
       return next;
