@@ -14,11 +14,12 @@ export default async function ConfiguracioPage() {
   if (!account) redirect('/login');
   if (account.role !== 'superadmin' && account.role !== 'admin') redirect('/');
 
-  const [barrufApiUrl, barrufApiKey, anthropicKeySource, anthropicModel] = await Promise.all([
+  const [barrufApiUrl, barrufApiKey, anthropicKeySource, anthropicModel, publicBaseUrl] = await Promise.all([
     getSetting('barruf_api_url'),
     getSetting('barruf_api_key'),
     getAnthropicKeySource(),
     getAiModel(),
+    getSetting('public_base_url'),
   ]);
 
   return (
@@ -27,6 +28,7 @@ export default async function ConfiguracioPage() {
       barrufApiKeyConfigured={Boolean(barrufApiKey)}
       anthropicKeySource={anthropicKeySource}
       anthropicModel={anthropicModel}
+      publicBaseUrl={publicBaseUrl ?? ''}
       isSuperadmin={account.role === 'superadmin'}
     />
   );

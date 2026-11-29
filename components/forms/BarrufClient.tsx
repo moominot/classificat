@@ -174,6 +174,155 @@ export default function BarrufClient({ tournamentId }: { tournamentId: string })
           )}
         </form>
       </Card>
+
+      <Programacio
+        tournamentId={tournamentId}
+        extra={{ data, organitzador: organitzador.trim(), clubOrganitzador: clubOrganitzador.trim() }}
+        onSent={carregaEstat}
+      />
     </div>
+  );
+}
+
+interface EstatProgramacio {
+  enabled: boolean;
+  intervalMinutes: number;
+  paused: 'auth' | null;
+  nextAttemptAt: number | null;
+  finalSent: boolean;
+  lastAt: number | null;
+  lastHash: string | null;
+  lastVersio: number | null;
+  lastEstat: string | null;
+  lastError: string | null;
+  lastErrors: string[] | null;
+  lastErrorAt: number | null;
+}
+
+const fmtData = (ms: number | null) =>
+  ms ? new Date(ms).toLocaleString('ca-ES', { dateStyle: 'short', timeStyle: 'medium' }) : '—';
+
+/** Enviament automàtic al BARRUF: activació, periodicitat i resultat de l'últim enviament. */
+function Programacio({
+  tournamentId,
+  extra,
+  onSent,
+}: {
+  tournamentId: string;
+  extra: { data: string; organitzador: string; clubOrganitzador: string };
+  onSent: () => void;
+}) {
+  const [estat, setEstat] = useState<EstatProgramacio | null>(null);
+  const [minuts, setMinuts] = useState('15');
+  const [desant, setDesant] = useState(false);
+  const [error, setError] = useState('');
+
+  async function carrega() {
+    const res = await fetch(`/api/tournaments/${tournamentId}/barruf/programacio`);
+    if (res.ok) {
+      const d: EstatProgramacio = await res.json();
+      setEstat(d);
+      setMinuts(String(d.intervalMinutes));
+    }
+  }
+
+  useEffect(() => {
+    carrega();
+    const t = setInterval(carrega, 30_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tournamentId]);
+
+  async function desa(patch: Record<string, unknown>) {
+    setDesant(true);
+    setError('');
+    const res = await fetch(`/api/tournaments/${tournamentId}/barruf/programacio`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ extra, intervalMinutes: Number(minuts) || 15, ...patch }),
+    });
+    if (res.ok) {
+      setEstat(await res.json());
+      onSent();
+    } else {
+      setError(await readError(res, 'No s\'ha pogut desar la programació'));
+    }
+    setDesant(false);
+  }
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Enviament automàtic</CardTitle></CardHeader>
+      <p className="text-sm text-ink-3 -mt-2 mb-4">
+        Envia el campionat al BARRUF cada cert temps mentre no s&apos;hagi acabat, i un darrer cop en acabar-lo. Cada
+        enviament és una versió nova que substitueix l&apos;anterior; no s&apos;envia si el contingut no ha canviat. Es
+        fan servir la data i l&apos;organitzador del formulari d&apos;aquí dalt.
+      </p>
+
+      <div className="space-y-3">
+        <label className="flex items-center gap-2 text-sm text-ink-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={estat?.enabled ?? false}
+            disabled={desant || !estat}
+            onChange={(e) => desa({ enabled: e.target.checked })}
+            className="accent-accent"
+          />
+          Enviament automàtic activat
+        </label>
+
+        <div className="flex items-end gap-2">
+          <div className="w-40">
+            <Input
+              label="Cada (minuts)"
+              type="number"
+              min={5}
+              value={minuts}
+              onChange={(e) => setMinuts(e.target.value)}
+            />
+          </div>
+          <Button type="button" variant="secondary" loading={desant} onClick={() => desa({})}>Desa</Button>
+        </div>
+        <p className="text-xs text-ink-3">Mínim 5 minuts. El planificador comprova cada minut.</p>
+
+        {estat?.paused === 'auth' && (
+          <div className="rounded-lg bg-loss-tint border border-loss px-3 py-2 text-sm text-loss space-y-2">
+            <p>La clau del BARRUF no és vàlida: l&apos;enviament automàtic s&apos;ha aturat.</p>
+            <Button type="button" size="sm" variant="secondary" onClick={() => desa({ resume: true })}>
+              Reprèn
+            </Button>
+          </div>
+        )}
+
+        {estat && (estat.lastAt || estat.lastError) && (
+          <div className="text-sm space-y-1 border-t border-border pt-3">
+            {estat.lastAt && (
+              <p className="text-ink-2">
+                Últim enviament: <span className="font-medium text-ink">{fmtData(estat.lastAt)}</span>
+                {estat.lastVersio != null && ` · versió ${estat.lastVersio}`}
+                {estat.lastEstat && ` · ${ETIQUETA_ESTAT[estat.lastEstat] ?? estat.lastEstat}`}
+                {estat.lastHash && <span className="text-ink-3"> · {estat.lastHash.slice(0, 8)}</span>}
+              </p>
+            )}
+            {estat.enabled && !estat.paused && !estat.finalSent && (
+              <p className="text-ink-3">Proper intent: {fmtData(estat.nextAttemptAt)}</p>
+            )}
+            {estat.finalSent && <p className="text-ink-3">Campionat acabat: s&apos;ha fet el darrer enviament.</p>}
+            {estat.lastError && (
+              <div className="rounded-lg bg-loss-tint text-loss px-3 py-2">
+                <p>{estat.lastError} <span className="text-xs">({fmtData(estat.lastErrorAt)})</span></p>
+                {estat.lastErrors && estat.lastErrors.length > 0 && (
+                  <ul className="list-disc list-inside mt-1 space-y-0.5">
+                    {estat.lastErrors.map((err, i) => <li key={i}>{err}</li>)}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {error && <p className="text-sm text-loss">{error}</p>}
+      </div>
+    </Card>
   );
 }

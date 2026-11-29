@@ -23,6 +23,7 @@ export async function GET() {
     barrufApiKeyConfigured: Boolean(apiKey),
     anthropicKeySource: await getAnthropicKeySource(),
     anthropicModel: await getAiModel(),
+    publicBaseUrl: await getSetting('public_base_url'),
   });
 }
 
@@ -31,7 +32,7 @@ export async function PATCH(req: Request) {
   if (guard.error) return guard.error;
 
   const body = await req.json().catch(() => ({}));
-  const { barrufApiUrl, barrufApiKey, anthropicApiKey, clearAnthropicApiKey, anthropicModel } = body;
+  const { barrufApiUrl, barrufApiKey, anthropicApiKey, clearAnthropicApiKey, anthropicModel, publicBaseUrl } = body;
 
   if (barrufApiUrl !== undefined) {
     if (typeof barrufApiUrl !== 'string' || barrufApiUrl.trim().length === 0) {
@@ -51,6 +52,16 @@ export async function PATCH(req: Request) {
     await setSetting('anthropic_api_key', anthropicApiKey.trim());
   }
   if (clearAnthropicApiKey === true) await deleteSetting('anthropic_api_key');
+
+  // Adreça pública de l'app (enllaços a imatges de l'enviament al BARRUF); buida = esborrar.
+  if (typeof publicBaseUrl === 'string') {
+    const url = publicBaseUrl.trim().replace(/\/+$/, '');
+    if (url && !/^https?:\/\//i.test(url)) {
+      return NextResponse.json({ error: "L'adreça pública ha de començar per http:// o https://" }, { status: 400 });
+    }
+    if (url) await setSetting('public_base_url', url);
+    else await deleteSetting('public_base_url');
+  }
 
   if (anthropicModel !== undefined) {
     if (!isAiModel(anthropicModel)) return NextResponse.json({ error: 'Model no vàlid' }, { status: 400 });

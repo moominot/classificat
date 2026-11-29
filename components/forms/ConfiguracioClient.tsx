@@ -13,17 +13,20 @@ export default function ConfiguracioClient({
   barrufApiKeyConfigured,
   anthropicKeySource: anthropicKeySourceInicial,
   anthropicModel: anthropicModelInicial,
+  publicBaseUrl: publicBaseUrlInicial,
   isSuperadmin,
 }: {
   barrufApiUrl: string;
   barrufApiKeyConfigured: boolean;
   anthropicKeySource: 'setting' | 'env' | 'none';
   anthropicModel: string;
+  publicBaseUrl: string;
   isSuperadmin: boolean;
 }) {
   const router = useRouter();
   const [apiUrl, setApiUrl] = useState(barrufApiUrl);
   const [apiKey, setApiKey] = useState('');
+  const [publicBaseUrl, setPublicBaseUrl] = useState(publicBaseUrlInicial);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -125,7 +128,7 @@ export default function ConfiguracioClient({
     const res = await fetch('/api/settings', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ barrufApiUrl: apiUrl.trim(), barrufApiKey: apiKey.trim() || undefined }),
+      body: JSON.stringify({ barrufApiUrl: apiUrl.trim(), barrufApiKey: apiKey.trim() || undefined, publicBaseUrl: publicBaseUrl.trim() }),
     });
 
     if (res.ok) {
@@ -184,6 +187,16 @@ export default function ConfiguracioClient({
             onChange={(e) => setApiUrl(e.target.value)}
             placeholder="https://.../api/v1"
           />
+          <Input
+            label="Adreça pública d'aquesta aplicació"
+            value={publicBaseUrl}
+            onChange={(e) => setPublicBaseUrl(e.target.value)}
+            placeholder="https://classificat.exemple.cat"
+          />
+          <p className="text-xs text-ink-3 -mt-1">
+            Els enllaços a les imatges (full i tauler) enviats al BARRUF han de ser públics. Sense adreça no
+            s&apos;envien. Si ho deixes en blanc, s&apos;aprèn de la primera vegada que s&apos;envia des d&apos;una adreça no local.
+          </p>
           <Input
             label="Clau d'aplicació"
             type="password"

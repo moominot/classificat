@@ -371,6 +371,8 @@ function questionSubtitle(q: QuestionDef): string {
         return 'Quantes vegades ha col·locat les 7 fitxes?';
       case 'best_word':
         return 'La paraula amb més punts de cada jugador';
+      case 'best_letter_word':
+        return 'Opcional — la millor jugada amb Ç, L·L, NY, Q, X…';
       case 'sheet_image':
         return 'Es desarà al servidor i es podrà veure en repassar la partida';
       case 'board_image':

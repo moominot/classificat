@@ -33,12 +33,18 @@ const PROFILES: Array<{ id: string; name: string; config: { questions: GameProfi
           showInRanking: true, order: 3, aiRead: true,
         },
         {
+          // Millor jugada amb una lletra especial (Ç, L·L, NY, Q, X…): s'envia al BARRUF.
+          key: 'best_letter_word', type: 'wordvalue', scope: 'participant', label: 'Millor jugada amb lletra especial',
+          label1: 'Paraula', label2: 'Punts', aggregate: 'none', usableAsTiebreaker: false,
+          showInRanking: false, order: 4,
+        },
+        {
           key: 'sheet_image', type: 'image', scope: 'match', label: 'Full de puntuació',
-          aggregate: 'none', usableAsTiebreaker: false, showInRanking: false, order: 4,
+          aggregate: 'none', usableAsTiebreaker: false, showInRanking: false, order: 5,
         },
         {
           key: 'board_image', type: 'image', scope: 'match', label: 'Foto del tauler',
-          aggregate: 'none', usableAsTiebreaker: false, showInRanking: false, aiRead: true, order: 5,
+          aggregate: 'none', usableAsTiebreaker: false, showInRanking: false, aiRead: true, order: 6,
         },
       ],
     },

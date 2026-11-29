@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import { db } from '@/db';
 import { appSettings } from '@/db/schema';
 import { DEFAULT_AI_MODEL, isAiModel } from '@/lib/ai-models';
@@ -15,6 +15,12 @@ export async function setSetting(key: string, value: string): Promise<void> {
     .insert(appSettings)
     .values({ key, value, updatedAt: new Date() })
     .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
+}
+
+/** Les claus que comencen per un prefix, amb el seu valor. */
+export async function listSettings(prefix: string): Promise<{ key: string; value: string | null }[]> {
+  const rows = await db.select().from(appSettings).where(like(appSettings.key, `${prefix}%`));
+  return rows.map((r) => ({ key: r.key, value: r.value }));
 }
 
 export async function deleteSetting(key: string): Promise<void> {
