@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { appSettings } from '@/db/schema';
+import { DEFAULT_AI_MODEL, isAiModel } from '@/lib/ai-models';
 
 /** Configuració global d'abast d'aplicació (clau-valor), p. ex. la connexió amb el BARRUF. */
 
@@ -32,6 +33,12 @@ export async function getAnthropicKey(): Promise<string | null> {
 export async function getAnthropicKeySource(): Promise<'setting' | 'env' | 'none'> {
   if (await getSetting('anthropic_api_key')) return 'setting';
   return process.env.ANTHROPIC_API_KEY ? 'env' : 'none';
+}
+
+/** Model de Claude per llegir fotos: el triat a Servidor o, si no, el per defecte. */
+export async function getAiModel(): Promise<string> {
+  const saved = await getSetting('anthropic_model');
+  return isAiModel(saved) ? saved : DEFAULT_AI_MODEL;
 }
 
 export interface BarrufConfig {

@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getCurrentAccount } from '@/lib/authz';
-import { getAnthropicKeySource, getSetting } from '@/lib/settings';
+import { getAiModel, getAnthropicKeySource, getSetting } from '@/lib/settings';
 import ConfiguracioClient from '@/components/forms/ConfiguracioClient';
 
 export const dynamic = 'force-dynamic';
@@ -14,10 +14,11 @@ export default async function ConfiguracioPage() {
   if (!account) redirect('/login');
   if (account.role !== 'superadmin' && account.role !== 'admin') redirect('/');
 
-  const [barrufApiUrl, barrufApiKey, anthropicKeySource] = await Promise.all([
+  const [barrufApiUrl, barrufApiKey, anthropicKeySource, anthropicModel] = await Promise.all([
     getSetting('barruf_api_url'),
     getSetting('barruf_api_key'),
     getAnthropicKeySource(),
+    getAiModel(),
   ]);
 
   return (
@@ -25,6 +26,7 @@ export default async function ConfiguracioPage() {
       barrufApiUrl={barrufApiUrl ?? ''}
       barrufApiKeyConfigured={Boolean(barrufApiKey)}
       anthropicKeySource={anthropicKeySource}
+      anthropicModel={anthropicModel}
       isSuperadmin={account.role === 'superadmin'}
     />
   );

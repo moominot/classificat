@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/authz';
-import { deleteSetting, getAnthropicKeySource, getSetting, setSetting } from '@/lib/settings';
+import { isAiModel } from '@/lib/ai-models';
+import { deleteSetting, getAiModel, getAnthropicKeySource, getSetting, setSetting } from '@/lib/settings';
 
 /**
  * Configuració global de l'aplicació: la connexió amb el BARRUF i la clau de
@@ -21,6 +22,7 @@ export async function GET() {
     barrufApiUrl: apiUrl,
     barrufApiKeyConfigured: Boolean(apiKey),
     anthropicKeySource: await getAnthropicKeySource(),
+    anthropicModel: await getAiModel(),
   });
 }
 
@@ -29,7 +31,7 @@ export async function PATCH(req: Request) {
   if (guard.error) return guard.error;
 
   const body = await req.json().catch(() => ({}));
-  const { barrufApiUrl, barrufApiKey, anthropicApiKey, clearAnthropicApiKey } = body;
+  const { barrufApiUrl, barrufApiKey, anthropicApiKey, clearAnthropicApiKey, anthropicModel } = body;
 
   if (barrufApiUrl !== undefined) {
     if (typeof barrufApiUrl !== 'string' || barrufApiUrl.trim().length === 0) {
@@ -50,5 +52,10 @@ export async function PATCH(req: Request) {
   }
   if (clearAnthropicApiKey === true) await deleteSetting('anthropic_api_key');
 
-  return NextResponse.json({ ok: true, anthropicKeySource: await getAnthropicKeySource() });
+  if (anthropicModel !== undefined) {
+    if (!isAiModel(anthropicModel)) return NextResponse.json({ error: 'Model no vàlid' }, { status: 400 });
+    await setSetting('anthropic_model', anthropicModel);
+  }
+
+  return NextResponse.json({ ok: true, anthropicKeySource: await getAnthropicKeySource(), anthropicModel: await getAiModel() });
 }

@@ -6,7 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { db } from '@/db';
 import { matchParticipants, matches, questionDefinitions, rounds } from '@/db/schema';
 import { checkBoardCounts, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
-import { getAnthropicKey } from '@/lib/settings';
+import { getAiModel, getAnthropicKey } from '@/lib/settings';
 import { reserveAiUse } from '@/lib/ai-limit';
 import { canManageTournament, canReportResult, getViewer } from '@/lib/authz';
 
@@ -41,6 +41,17 @@ function detectMimeType(buf: Buffer): ClaudeImageType {
   return 'image/jpeg';
 }
 
+/**
+ * Els models 5.5 raonen per defecte (el pensament compta dins `max_tokens`):
+ * es baixa l'esforç i es dona marge perquè la resposta JSON no quedi tallada.
+ * Sonnet 4.6 no pensa si no se li demana.
+ */
+function modelParams(model: string): { max_tokens: number; output_config?: { effort: 'low' } } {
+  return model.includes('-5-5')
+    ? { max_tokens: 8192, output_config: { effort: 'low' } }
+    : { max_tokens: 1024 };
+}
+
 function emptyFields(count: number): OcrParticipantFields[] {
   return Array.from({ length: count }, () => ({}));
 }
@@ -60,6 +71,8 @@ async function extractWithClaude(
   const apiKey = await getAnthropicKey();
   if (!apiKey) throw new Error('Falta la clau de l\'API d\'Anthropic (Servidor o ANTHROPIC_API_KEY)');
   const client = new Anthropic({ apiKey });
+  const model = await getAiModel();
+  const params = modelParams(model);
 
   const dades = questions
     .map((q) => `- "${q.key}" (${q.label}): ${SHEET_HINTS[q.key] ?? `el que hi hagi al full sobre "${q.label}" per a aquest jugador`}. Format: ${formatHint(q)}`)
@@ -88,8 +101,8 @@ Format esperat: una llista amb un objecte per jugador, **en el mateix ordre que 
 {"participants":[{${exemple}}]}`;
 
   const message = await client.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 1024,
+    model,
+    ...params,
     messages: [
       {
         role: 'user',
@@ -104,7 +117,7 @@ Format esperat: una llista amb un objecte per jugador, **en el mateix ordre que 
     ],
   });
 
-  const text = message.content[0].type === 'text' ? message.content[0].text : '';
+  const text = message.content.find((b): b is Anthropic.TextBlock => b.type === 'text')?.text ?? '';
   const json = text.match(/\{[\s\S]*\}/)?.[0];
   if (!json) return emptyFields(names.length);
 
@@ -137,6 +150,8 @@ async function checkBoardWithClaude(buffer: Buffer, mimeType: ClaudeImageType): 
   const apiKey = await getAnthropicKey();
   if (!apiKey) throw new Error('Falta la clau de l\'API d\'Anthropic (Servidor o ANTHROPIC_API_KEY)');
   const client = new Anthropic({ apiKey });
+  const model = await getAiModel();
+  const params = modelParams(model);
   const lletres = Object.keys(TILE_DISTRIBUTION).filter((k) => k !== '?').join(', ');
 
   const prompt = `Ets un assistent que compta fitxes d'una foto d'un tauler d'Scrabble en català.
@@ -152,8 +167,8 @@ Respon ÚNICAMENT amb el JSON, sense cap text addicional:
 {"counts":{"A":0,"B":0,...,"?":0},"note":"observacions o null"}`;
 
   const message = await client.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 1024,
+    model,
+    ...params,
     messages: [
       {
         role: 'user',
@@ -165,7 +180,7 @@ Respon ÚNICAMENT amb el JSON, sense cap text addicional:
     ],
   });
 
-  const text = message.content[0].type === 'text' ? message.content[0].text : '';
+  const text = message.content.find((b): b is Anthropic.TextBlock => b.type === 'text')?.text ?? '';
   const json = text.match(/\{[\s\S]*\}/)?.[0];
   if (!json) return null;
   const parsed = JSON.parse(json);

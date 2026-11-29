@@ -6,16 +6,19 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { readError } from '@/lib/http';
+import { AI_MODELS } from '@/lib/ai-models';
 
 export default function ConfiguracioClient({
   barrufApiUrl,
   barrufApiKeyConfigured,
   anthropicKeySource: anthropicKeySourceInicial,
+  anthropicModel: anthropicModelInicial,
   isSuperadmin,
 }: {
   barrufApiUrl: string;
   barrufApiKeyConfigured: boolean;
   anthropicKeySource: 'setting' | 'env' | 'none';
+  anthropicModel: string;
   isSuperadmin: boolean;
 }) {
   const router = useRouter();
@@ -30,6 +33,7 @@ export default function ConfiguracioClient({
   });
 
   // Clau de l'API d'Anthropic (lectura de fotos amb Claude)
+  const [anthropicModel, setAnthropicModel] = useState(anthropicModelInicial);
   const [anthropicKey, setAnthropicKey] = useState('');
   const [anthropicSource, setAnthropicSource] = useState(anthropicKeySourceInicial);
   const [anthropicMsg, setAnthropicMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -46,6 +50,7 @@ export default function ConfiguracioClient({
     if (res.ok) {
       const data = await res.json();
       setAnthropicSource(data.anthropicKeySource);
+      if (data.anthropicModel) setAnthropicModel(data.anthropicModel);
       setAnthropicKey('');
       setAnthropicMsg({ ok: true, text: okText });
       router.refresh();
@@ -224,6 +229,25 @@ export default function ConfiguracioClient({
             {anthropicSource === 'env' && <span className="text-win font-medium">configurada per variable d&apos;entorn</span>}
             {anthropicSource === 'none' && <span className="text-loss font-medium">sense configurar</span>}
           </p>
+          <div>
+            <label className="block text-sm font-medium text-ink-2 mb-1">Model</label>
+            <select
+              value={anthropicModel}
+              disabled={anthropicLoading}
+              onChange={(e) => {
+                setAnthropicModel(e.target.value);
+                patchAnthropic({ anthropicModel: e.target.value }, 'Model desat.');
+              }}
+              className="w-full text-sm border border-border rounded-lg px-3 py-2 bg-surface text-ink"
+            >
+              {AI_MODELS.map((m) => (
+                <option key={m.id} value={m.id}>{m.label} — {m.price}</option>
+              ))}
+            </select>
+            <p className="text-xs text-ink-3 mt-1">
+              Preus d&apos;entrada / sortida per milió de tokens. Prova&apos;l amb fotos reals abans de canviar-lo.
+            </p>
+          </div>
           <Input
             label="Clau de l'API d'Anthropic"
             type="password"
