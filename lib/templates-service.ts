@@ -128,7 +128,7 @@ export function applyTemplate(
           aggregate: q.aggregate,
           usableAsTiebreaker: q.usableAsTiebreaker,
           showInRanking: q.showInRanking,
-          aiRead: q.aiRead ?? ['score', 'bingos', 'best_word'].includes(q.key),
+          aiRead: q.aiRead ?? ['score', 'bingos', 'best_word', 'board_image'].includes(q.key),
           order: q.order,
         }))
       )

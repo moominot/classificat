@@ -57,8 +57,8 @@ function canRank(scope: QScope, type: QType) {
 }
 
 /** Claude només pot llegir dades d'un jugador (valor o paraula + valor), no fotos ni respostes de partida. */
-function canAiRead(scope: QScope, type: QType) {
-  return scope === 'participant' && type !== 'image';
+function canAiRead(scope: QScope, type: QType, key?: string) {
+  return (scope === 'participant' && type !== 'image') || key === 'board_image';
 }
 
 function tabClass(active: boolean) {
@@ -145,7 +145,7 @@ export default function PreguntesClient({
           label1: type === 'wordvalue' ? label1 : null,
           label2: type === 'wordvalue' ? label2 : null,
           showInRanking: canRank(scope, type) && showInRanking,
-          aiRead: canAiRead(scope, type) && aiRead,
+          aiRead: canAiRead(scope, type, editingQuestion?.key) && aiRead,
           aggregate: canRank(scope, type) ? aggregate : 'none',
         }
       : {
@@ -156,7 +156,7 @@ export default function PreguntesClient({
           label2: type === 'wordvalue' ? label2 : null,
           answerType: type === 'value' ? answerType : null,
           showInRanking: canRank(scope, type) && showInRanking,
-          aiRead: canAiRead(scope, type) && aiRead,
+          aiRead: canAiRead(scope, type, editingQuestion?.key) && aiRead,
           aggregate: canRank(scope, type) ? aggregate : 'none',
         };
 
@@ -258,7 +258,7 @@ export default function PreguntesClient({
                         {q.scope === 'match' ? 'Per partida' : 'Per jugador'}
                       </span>
                       {q.aiRead && (
-                        <span title="Claude la llegeix de la foto del full" className="text-[10.5px] font-semibold text-win whitespace-nowrap">
+                        <span title="Claude l'analitza a partir de la foto" className="text-[10.5px] font-semibold text-win whitespace-nowrap">
                           ✦ Claude
                         </span>
                       )}
@@ -395,7 +395,7 @@ export default function PreguntesClient({
               </p>
             )}
 
-            {canAiRead(scope, type) && (
+            {canAiRead(scope, type, editingQuestion?.key) && (
               <label className="flex items-start gap-2.5 bg-surface-2 rounded-xl px-3 py-2.5 cursor-pointer">
                 <input
                   type="checkbox"
@@ -404,11 +404,24 @@ export default function PreguntesClient({
                   className="mt-0.5 accent-accent"
                 />
                 <span>
-                  <span className="block text-xs font-semibold text-ink">Que Claude la busqui a la foto del full</span>
-                  <span className="block text-xs text-ink-3 mt-0.5">
-                    En pujar la foto, omple aquesta resposta de cada jugador. Les fotos passen a ser els primers
-                    passos del formulari. Cal tenir la clau de l&apos;API d&apos;Anthropic al servidor.
-                  </span>
+                  {editingQuestion?.key === 'board_image' ? (
+                    <>
+                      <span className="block text-xs font-semibold text-ink">Que Claude compti les fitxes del tauler</span>
+                      <span className="block text-xs text-ink-3 mt-0.5">
+                        En pujar la foto, compta les fitxes de cada lletra i les compara amb la distribució oficial de
+                        l&apos;Scrabble en català; avisa si n&apos;hi ha de més. És informatiu: no bloqueja el resultat.
+                        Cal tenir la clau de l&apos;API d&apos;Anthropic al servidor.
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="block text-xs font-semibold text-ink">Que Claude la busqui a la foto del full</span>
+                      <span className="block text-xs text-ink-3 mt-0.5">
+                        En pujar la foto, omple aquesta resposta de cada jugador. Les fotos passen a ser els primers
+                        passos del formulari. Cal tenir la clau de l&apos;API d&apos;Anthropic al servidor.
+                      </span>
+                    </>
+                  )}
                 </span>
               </label>
             )}

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { readError } from '@/lib/http';
+import type { BoardCheck } from '@/lib/scrabble-tiles';
 
 /**
  * El que Claude llegeix del full, **per participant** (en el mateix ordre que
@@ -17,7 +18,7 @@ interface Props {
   names: string[];
   currentUrl: string;
   disabled?: boolean;
-  onUploaded: (url: string, fields: OcrParticipantFields[] | null) => void;
+  onUploaded: (url: string, fields: OcrParticipantFields[] | null, board?: BoardCheck | null) => void;
   onRemove: () => void;
 }
 
@@ -45,9 +46,9 @@ export default function PhotoStep({ matchId, kind, names, currentUrl, disabled, 
       if (!res.ok) {
         throw new Error(await readError(res, 'Error en processar la imatge'));
       }
-      const { url, participants } = await res.json();
+      const { url, participants, board } = await res.json();
       setStatus('idle');
-      onUploaded(url, kind === 'sheet' ? participants : null);
+      onUploaded(url, kind === 'sheet' ? participants : null, kind === 'board' ? (board ?? null) : null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error desconegut');
       setStatus('error');
@@ -61,7 +62,7 @@ export default function PhotoStep({ matchId, kind, names, currentUrl, disabled, 
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
         </svg>
-        <p className="text-sm font-medium">{kind === 'sheet' ? 'Analitzant el full amb IA...' : 'Pujant la foto...'}</p>
+        <p className="text-sm font-medium">{kind === 'sheet' ? 'Analitzant el full amb IA...' : 'Pujant i comptant les fitxes...'}</p>
       </div>
     );
   }

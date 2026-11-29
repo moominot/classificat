@@ -71,7 +71,8 @@ export async function PATCH(req: Request, { params }: Params) {
   }
 
   if (body.aiRead !== undefined) {
-    updates.aiRead = scope === 'participant' && type !== 'image' && !!body.aiRead;
+    // Una foto només la pot analitzar Claude si és la del tauler (recompte de fitxes).
+    updates.aiRead = ((scope === 'participant' && type !== 'image') || question.key === 'board_image') && !!body.aiRead;
   }
 
   await db.update(questionDefinitions).set(updates).where(eq(questionDefinitions.id, qid));

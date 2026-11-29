@@ -7,6 +7,7 @@ import Input from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { readError } from '@/lib/http';
 import PhotoStep, { type OcrParticipantFields } from '@/components/forms/PhotoStep';
+import { TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
 
 export interface QuestionDef {
   id: string;
@@ -115,6 +116,7 @@ export default function FormulariResultatWizard({
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [boardCheck, setBoardCheck] = useState<BoardCheck | null>(null);
 
   // Pas de «continueu?» (si en queden de rondes) i pas de confirmació, al final.
   const continuacioStepIndex = properaRonda !== null ? questions.length : -1;
@@ -267,6 +269,8 @@ export default function FormulariResultatWizard({
             values={values}
             setSlot={setSlot}
             applyOcr={applyOcr}
+            boardCheck={boardCheck}
+            onBoardCheck={setBoardCheck}
             disabled={loading}
           />
         )}
@@ -387,6 +391,8 @@ function QuestionStep({
   values,
   setSlot,
   applyOcr,
+  boardCheck,
+  onBoardCheck,
   disabled,
 }: {
   question: QuestionDef;
@@ -395,6 +401,8 @@ function QuestionStep({
   values: Values;
   setSlot: (questionId: string, entryId: string | null, patch: Partial<Slot>) => void;
   applyOcr: (fields: OcrParticipantFields[]) => void;
+  boardCheck: BoardCheck | null;
+  onBoardCheck: (check: BoardCheck | null) => void;
   disabled: boolean;
 }) {
   const targets = targetsFor(question, participants);
@@ -456,16 +464,56 @@ function QuestionStep({
                 names={participants.map((p) => p.displayName)}
                 currentUrl={slot.imageUrl}
                 disabled={disabled}
-                onUploaded={(url, fields) => {
+                onUploaded={(url, fields, board) => {
                   setSlot(question.id, entryId, { imageUrl: url });
                   if (fields) applyOcr(fields);
+                  if (question.key === 'board_image') onBoardCheck(board ?? null);
                 }}
-                onRemove={() => setSlot(question.id, entryId, { imageUrl: '' })}
+                onRemove={() => {
+                  setSlot(question.id, entryId, { imageUrl: '' });
+                  if (question.key === 'board_image') onBoardCheck(null);
+                }}
               />
             )}
+            {question.key === 'board_image' && boardCheck && <BoardCheckView check={boardCheck} />}
           </ParticipantCard>
         );
       })}
+    </div>
+  );
+}
+
+/** Resultat de comptar les fitxes del tauler amb la distribució oficial; informatiu, no bloqueja. */
+function BoardCheckView({ check }: { check: BoardCheck }) {
+  const lletres = Object.keys(TILE_DISTRIBUTION).filter((t) => (check.counts[t] ?? 0) > 0);
+  return (
+    <div className="mt-3 space-y-2 text-sm">
+      {check.problems.length === 0 ? (
+        <p className="rounded-xl bg-win-tint border border-win px-3 py-2 text-win font-medium">
+          Claude ha comptat {check.total} fitxes al tauler i cap lletra supera la distribució oficial.
+        </p>
+      ) : (
+        <div className="rounded-xl bg-loss-tint border border-loss px-3 py-2 text-loss">
+          <p className="font-semibold">Revisa el tauler: hi ha fitxes de més.</p>
+          <ul className="mt-1 list-disc pl-5">
+            {check.problems.map((p) => (
+              <li key={p.tile}>
+                {p.tile === '?' ? 'Escarrassos' : p.tile}: {p.counted} comptades, màxim {p.max}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {check.unknown.length > 0 && (
+        <p className="text-xs text-loss">Lletres que no existeixen al joc: {check.unknown.join(', ')}.</p>
+      )}
+      {check.note && <p className="text-xs text-ink-3">Nota de Claude: {check.note}</p>}
+      <details className="text-xs text-ink-3">
+        <summary className="cursor-pointer">Recompte per lletra</summary>
+        <p className="mt-1 tabular-nums">
+          {lletres.map((t) => `${t === '?' ? 'Escarràs' : t} ${check.counts[t]}/${TILE_DISTRIBUTION[t]}`).join(' · ') || 'Cap fitxa llegida.'}
+        </p>
+      </details>
     </div>
   );
 }

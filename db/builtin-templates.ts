@@ -38,7 +38,7 @@ const PROFILES: Array<{ id: string; name: string; config: { questions: GameProfi
         },
         {
           key: 'board_image', type: 'image', scope: 'match', label: 'Foto del tauler',
-          aggregate: 'none', usableAsTiebreaker: false, showInRanking: false, order: 5,
+          aggregate: 'none', usableAsTiebreaker: false, showInRanking: false, aiRead: true, order: 5,
         },
       ],
     },

@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import Anthropic from '@anthropic-ai/sdk';
 import { db } from '@/db';
 import { matchParticipants, matches, questionDefinitions, rounds } from '@/db/schema';
+import { checkBoardCounts, TILE_DISTRIBUTION, type BoardCheck } from '@/lib/scrabble-tiles';
 import { canManageTournament, canReportResult, getViewer } from '@/lib/authz';
 
 /**
@@ -124,6 +125,48 @@ Format esperat: una llista amb un objecte per jugador, **en el mateix ordre que 
   });
 }
 
+/**
+ * Compta les fitxes de cada lletra d'una foto del tauler i les compara amb la
+ * distribució oficial (lib/scrabble-tiles.ts).
+ */
+async function checkBoardWithClaude(buffer: Buffer, mimeType: ClaudeImageType): Promise<BoardCheck | null> {
+  const client = new Anthropic();
+  const lletres = Object.keys(TILE_DISTRIBUTION).filter((k) => k !== '?').join(', ');
+
+  const prompt = `Ets un assistent que compta fitxes d'una foto d'un tauler d'Scrabble en català.
+
+Compta, per a cada lletra, quantes fitxes hi ha COL·LOCADES SOBRE EL TAULER. Ignora les fitxes dels faristols, de la bossa o fora del tauler.
+
+Fitxes possibles: ${lletres}. Compte amb les fitxes especials: "L·L" i "NY" són UNA sola fitxa cadascuna (no les comptis com a L+L ni N+Y), i "Ç" és una fitxa pròpia. No existeixen K, W ni Y.
+Els escarrassos (fitxes en blanc) tenen una lletra escrita o assignada però NO porten número de punts: compta'ls a "?" i no a la lletra que representen.
+
+Si una fitxa és il·legible, tapada o dubtosa, no la inventis: deixa-la fora del recompte i descriu-ho a "note".
+
+Respon ÚNICAMENT amb el JSON, sense cap text addicional:
+{"counts":{"A":0,"B":0,...,"?":0},"note":"observacions o null"}`;
+
+  const message = await client.messages.create({
+    model: 'claude-sonnet-4-6',
+    max_tokens: 1024,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: mimeType, data: buffer.toString('base64') } },
+          { type: 'text', text: prompt },
+        ],
+      },
+    ],
+  });
+
+  const text = message.content[0].type === 'text' ? message.content[0].text : '';
+  const json = text.match(/\{[\s\S]*\}/)?.[0];
+  if (!json) return null;
+  const parsed = JSON.parse(json);
+  if (typeof parsed?.counts !== 'object' || parsed.counts === null) return null;
+  return checkBoardCounts(parsed.counts, toStr(parsed.note));
+}
+
 function toInt(value: unknown): number | null {
   const n = parseInt(String(value));
   return isNaN(n) ? null : n;
@@ -205,10 +248,23 @@ export async function POST(req: Request) {
 
   const url = `/uploads/${folder}/${filename}`;
 
-  // La foto del tauler només es desa: no té sentit passar-la per l'OCR del
-  // full de puntuació.
+  // La foto del tauler: es desa i, si l'admin ho té activat a Preguntes
+  // (pregunta «Foto del tauler»), Claude en compta les fitxes i les compara
+  // amb la distribució oficial.
   if (kind === 'board') {
-    return NextResponse.json({ url, participants: emptyFields(participants.length) }, { status: 201 });
+    const [boardQuestion] = await db
+      .select({ aiRead: questionDefinitions.aiRead })
+      .from(questionDefinitions)
+      .where(and(eq(questionDefinitions.tournamentId, row.tournamentId), eq(questionDefinitions.key, 'board_image')));
+    let board: BoardCheck | null = null;
+    if (boardQuestion?.aiRead) {
+      try {
+        board = await checkBoardWithClaude(buffer, mimeType);
+      } catch (err) {
+        console.error('Claude board check error:', err);
+      }
+    }
+    return NextResponse.json({ url, participants: emptyFields(participants.length), board }, { status: 201 });
   }
 
   // Només es llegeix el que l'admin ha marcat a Preguntes («que Claude la busqui»).
