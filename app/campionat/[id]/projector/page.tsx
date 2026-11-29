@@ -104,7 +104,7 @@ export default async function ProjectorPage({
           if (!paraula) return [String(i + 1), s.displayName, fmt(s.metrics[q.key] ?? 0)];
           let millor: { value: number; word: string | null } | null = null;
           for (const r of historial.get(s.entryId) ?? []) if (!millor || r.value > millor.value) millor = r;
-          return [String(i + 1), s.displayName, millor?.word ?? '—', fmt(millor?.value ?? s.metrics[q.key] ?? 0)];
+          return [String(i + 1), s.displayName, (millor?.word ?? '—').toUpperCase(), fmt(millor?.value ?? s.metrics[q.key] ?? 0)];
         });
       if (files.length === 0) continue;
       classificacions.push({
