@@ -13,6 +13,7 @@ const CONTENT_TABS = [
   { key: 'jugadors', label: 'Jugadors' },
   { key: 'rondes', label: 'Rondes' },
   { key: 'classificacio', label: 'Classificació' },
+  { key: 'estadistiques', label: 'Estadístiques' },
 ];
 
 /** «Premis»: als jugadors només amb el campionat acabat (Ajustos → Estat); qui gestiona el veu sempre, amb premiats provisionals. */
