@@ -1095,7 +1095,7 @@ function NovaFaseForm({
   const [metode, setMetode] = useState<string>('swiss_fide');
   const [startRound, setStartRound] = useState('');
   const [endRound, setEndRound] = useState('');
-  const [desempats, setDesempats] = useState<string[]>(['median_buchholz', 'buchholz', 'spread']);
+  const [desempats, setDesempats] = useState<string[]>(['median_buchholz_half', 'buchholz_half', 'spread']);
   const [standingsLive, setStandingsLive] = useState(false);
   const [puntuacio, setPuntuacio] = useState(() => puntuacioInicial(fases[fases.length - 1]));
   const [participantsPerMatch, setParticipantsPerMatch] = useState(2);
