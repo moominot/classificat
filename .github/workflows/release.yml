@@ -1,0 +1,59 @@
+name: Release portable
+
+# Es dispara en pujar un tag tipus v1.0.0 (o manualment, només per provar el build).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64 }
+          - { os: macos-latest, name: macos-arm64 }
+          - { os: macos-13, name: macos-x64 }
+          - { os: ubuntu-latest, name: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Empaqueta
+        run: bash launcher/empaqueta.sh
+      - name: Comprimeix
+        run: |
+          cd dist
+          mv classificat-portable classificat-${{ matrix.name }}
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a ../classificat-${{ matrix.name }}.zip classificat-${{ matrix.name }}
+          else
+            tar czf ../classificat-${{ matrix.name }}.tar.gz classificat-${{ matrix.name }}
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classificat-${{ matrix.name }}
+          path: classificat-${{ matrix.name }}.*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Crea la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" assets/* --repo "${{ github.repository }}" --title "${{ github.ref_name }}" --generate-notes
