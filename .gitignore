@@ -45,3 +45,4 @@ next-env.d.ts
 
 # base de dades local (SQLite)
 /.data/
+/dist
