@@ -19,13 +19,16 @@ applyPendingImport();
 
 export const sqlite = new Database(DB_PATH);
 
+// busy_timeout va PRIMER: `journal_mode = WAL` també necessita el bloqueig i, si
+// una altra connexió (p. ex. els workers del build de Next) l'hi guanya, falla
+// a l'instant amb SQLITE_BUSY si encara no hi ha timeout.
+sqlite.pragma('busy_timeout = 5000');
 sqlite.pragma('journal_mode = WAL');
 sqlite.pragma('foreign_keys = ON');
 // Next.js compila aquest mòdul en bundles separats (rutes d'API vs.
 // renderitzat SSR), cadascun amb la seva pròpia connexió SQLite. Sense
 // busy_timeout, dues connexions que escriuen gairebé alhora es donen
 // SQLITE_BUSY a l'instant en lloc d'esperar-se.
-sqlite.pragma('busy_timeout = 5000');
 
 export const db = drizzle(sqlite, { schema });
 export type DB = typeof db;
