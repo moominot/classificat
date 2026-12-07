@@ -226,10 +226,12 @@ export async function loadScoredMatches(
 
   const { matchRows, participantRows } = await loadParticipants(usable.map((r) => r.id));
   const scoringByRound = new Map(usable.map((r) => [r.id, r.scoring ?? DEFAULT_SCORING]));
+  const numberByRound = new Map(usable.map((r) => [r.id, r.number]));
 
   return matchRows.map((matchRow) => ({
     ...buildMatch(matchRow, participantRows),
     scoring: scoringByRound.get(matchRow.roundId) ?? DEFAULT_SCORING,
+    roundNumber: numberByRound.get(matchRow.roundId),
   }));
 }
 

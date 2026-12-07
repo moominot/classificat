@@ -1,6 +1,15 @@
 import type { Standing, StandingsScopeKey, TiebreakerContext, TiebreakerDef } from '../types';
 import { isTiebreakerApplicable } from '../types';
-import { berger, buchholz, directEncounter, medianBuchholz } from './opponent-based';
+import {
+  berger,
+  buchholz,
+  buchholzHalf,
+  buchholzVirtual,
+  directEncounter,
+  medianBuchholz,
+  medianBuchholzHalf,
+  medianBuchholzVirtual,
+} from './opponent-based';
 import { avgScore, metricTiebreaker, spread, totalScore, wins } from './metric-based';
 
 /**
@@ -16,7 +25,11 @@ const REGISTRY: TiebreakerDef[] = [
   totalScore,
   avgScore,
   buchholz,
+  buchholzHalf,
+  buchholzVirtual,
   medianBuchholz,
+  medianBuchholzHalf,
+  medianBuchholzVirtual,
   berger,
   directEncounter,
 ];

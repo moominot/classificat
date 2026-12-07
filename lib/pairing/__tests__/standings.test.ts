@@ -187,5 +187,29 @@ check(
   [['EQ1', 1, 1], ['EQ2', 1, 1]]
 );
 
+// ─── Buchholz amb rondes no jugades ───────────────────────────────────────────
+
+console.log('\n=== Buchholz: rondes no jugades i oponent virtual ===');
+
+function inRound(n: number, m: ScoredMatch): ScoredMatch {
+  return { ...m, roundId: `R${n}`, roundNumber: n };
+}
+const bhMatches: ScoredMatch[] = [
+  inRound(1, makeMatch('h1', [['a', 1, 400, 'win'], ['b', 2, 300, 'loss']], SCRABBLE)),
+  inRound(1, makeMatch('h2', [['c', 1, 400, 'win'], ['d', 2, 300, 'loss']], SCRABBLE)),
+  inRound(2, makeMatch('h3', [['a', 1, 400, 'win'], ['c', 2, 300, 'loss']], SCRABBLE)),
+  inRound(2, { ...makeMatch('h4', [['b', 1, 0, 'bye']], SCRABBLE) }),
+  inRound(3, makeMatch('h5', [['b', 1, 400, 'win'], ['c', 2, 300, 'loss']], SCRABBLE)),
+];
+const bhKeys = ['buchholz', 'buchholz_half', 'buchholz_virtual'];
+const bhA = computeStandings({
+  entryIds: ['a', 'b', 'c', 'd'],
+  tiebreakers: bhKeys,
+  matches: bhMatches,
+}).find((s) => s.entryId === 'a')!;
+check('Buchholz clàssic (el bye de b val 1)', bhA.metrics.buchholz, 3);
+check('Buchholz amb no jugades = ½ (b: 1,5; c: 1)', bhA.metrics.buchholz_half, 2.5);
+check('Buchholz amb oponent virtual (+2 punts d\'a, que no juga la R3)', bhA.metrics.buchholz_virtual, 4.5);
+
 console.log(failed === 0 ? '\n✓ Tots els tests passen.\n' : `\n✗ ${failed} fallades.\n`);
 process.exit(failed === 0 ? 0 : 1);

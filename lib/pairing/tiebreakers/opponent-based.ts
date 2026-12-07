@@ -1,4 +1,4 @@
-import type { TiebreakerDef } from '../types';
+import type { TiebreakerContext, TiebreakerDef } from '../types';
 import { emptyValues, matchesOf, opponentPoints, opponentsIn, pointsOf } from './utils';
 
 /**
@@ -9,6 +9,77 @@ import { emptyValues, matchesOf, opponentPoints, opponentsIn, pointsOf } from '.
  * "la força dels oponents" ja no vol dir el mateix i el número enganya més que
  * informa.
  */
+
+/**
+ * Com es tracten les rondes que un oponent no ha jugat (bye o absència).
+ * - `half`: cada ronda no jugada val com un empat, i el bye de l'oponent
+ *   deixa de comptar com una victòria.
+ * - `virtual`: com `half`, i a més les rondes no jugades del propi jugador
+ *   sumen un oponent virtual amb els mateixos punts que ell.
+ */
+type UnplayedMode = 'half' | 'virtual';
+
+/**
+ * Valors que cada oponent aporta al Buchholz d'`entryId`. Sense dades de
+ * rondes al context (`roundCount`), cau al comportament clàssic.
+ */
+function adjustedOpponentPoints(ctx: TiebreakerContext, entryId: string, mode: UnplayedMode): number[] {
+  const { roundCount, drawValue } = ctx;
+  if (roundCount === undefined || drawValue === undefined) return opponentPoints(ctx, entryId);
+
+  const adjusted = (id: string) => {
+    const unplayed = Math.max(0, roundCount - (ctx.realGames?.get(id) ?? 0));
+    return pointsOf(ctx, id) - (ctx.byePoints?.get(id) ?? 0) + unplayed * drawValue;
+  };
+
+  const values = matchesOf(entryId, ctx.matches).flatMap((match) =>
+    opponentsIn(match, entryId).map((opponent) => adjusted(opponent.entryId))
+  );
+
+  if (mode === 'virtual') {
+    const ownUnplayed = Math.max(0, roundCount - (ctx.realGames?.get(entryId) ?? 0));
+    for (let i = 0; i < ownUnplayed; i++) values.push(pointsOf(ctx, entryId));
+  }
+  return values;
+}
+
+const sum = (values: number[]) => values.reduce((total, p) => total + p, 0);
+
+/** Suma sense el millor i el pitjor valor, si n'hi ha almenys tres. */
+function trimmedSum(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sum(sorted.length >= 3 ? sorted.slice(1, -1) : sorted);
+}
+
+function unplayedVariant(mode: UnplayedMode, median: boolean): TiebreakerDef {
+  const half = mode === 'half';
+  const base = median ? 'Buchholz medià' : 'Buchholz';
+  return {
+    key: `${median ? 'median_buchholz' : 'buchholz'}_${mode}`,
+    label: `${base} (${half ? 'no jugades = ½' : 'oponent virtual'})`,
+    description:
+      `${median ? 'Buchholz medià' : 'Buchholz'} on cada ronda que un rival no ha jugat (bye o absència) val com un empat, i el bye del rival no compta com una victòria.` +
+      (half
+        ? ''
+        : ' A més, cada ronda que tu no has jugat suma un oponent virtual amb els teus mateixos punts (aproximació al tractament FIDE; cal contrastar-la amb el text vigent).'),
+    higherIsBetter: true,
+    scopes: ['global', 'group'],
+    opponentBased: true,
+    compute(ctx) {
+      const values = emptyValues(ctx.entryIds);
+      for (const entryId of ctx.entryIds) {
+        const points = adjustedOpponentPoints(ctx, entryId, mode);
+        values.set(entryId, median ? trimmedSum(points) : sum(points));
+      }
+      return values;
+    },
+  };
+}
+
+export const buchholzHalf = unplayedVariant('half', false);
+export const buchholzVirtual = unplayedVariant('virtual', false);
+export const medianBuchholzHalf = unplayedVariant('half', true);
+export const medianBuchholzVirtual = unplayedVariant('virtual', true);
 
 /** Suma dels punts dels oponents. */
 export const buchholz: TiebreakerDef = {

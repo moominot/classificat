@@ -139,6 +139,7 @@ export default function AjustosClient({
           <Administradors tournamentId={tournamentId} currentAccountId={currentAccountId} />
           <Plantilles tournamentId={tournamentId} nom={nom} />
           <CopiaSwissPerfect tournamentId={tournamentId} />
+          <DescarregaXlsx tournamentId={tournamentId} />
           <ZonaPerill tournamentId={tournamentId} nom={nom} />
         </>
       )}
@@ -856,6 +857,22 @@ function CopiaSwissPerfect({ tournamentId }: { tournamentId: string }) {
       <div>
         <Button onClick={() => { window.location.href = `/api/tournaments/${tournamentId}/export/swissperfect`; }}>
           Baixa per a SwissPerfect
+        </Button>
+      </div>
+    </Grup>
+  );
+}
+
+/** Tot el campionat en un full de càlcul. L'enllaç també és públic a la classificació. */
+function DescarregaXlsx({ tournamentId }: { tournamentId: string }) {
+  return (
+    <Grup
+      titol="Descàrrega en xlsx"
+      descripcio="Baixa tot el campionat en un full de càlcul: classificació, jugadors i partides. El mateix botó és públic a la pàgina de classificació, i respecta la visibilitat que hagis triat per als jugadors."
+    >
+      <div>
+        <Button onClick={() => { window.location.href = `/api/tournaments/${tournamentId}/export/xlsx`; }}>
+          Baixa en xlsx
         </Button>
       </div>
     </Grup>

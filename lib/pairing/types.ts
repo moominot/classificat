@@ -199,6 +199,18 @@ export interface TiebreakerContext {
   points: Map<string, number>;
   /** Mètriques derivades de preguntes, per si el desempat n'és una. */
   metrics: Map<string, Record<string, number>>;
+  /**
+   * Dades per als Buchholz que ajusten les rondes no jugades. Opcionals: sense
+   * elles, aquestes variants es comporten com el Buchholz de sempre.
+   */
+  /** Rondes diferents amb alguna partida jugada. */
+  roundCount?: number;
+  /** Punts d'un empat a l'1v1 (mitjana de les dues primeres posicions). */
+  drawValue?: number;
+  /** Punts que cada inscripció ha rebut per byes (no són punts de partida real). */
+  byePoints?: Map<string, number>;
+  /** Partides reals (no byes) amb resultat de cada inscripció. */
+  realGames?: Map<string, number>;
 }
 
 /** Un desempat és aplicable a una fase? (§12.10) */
