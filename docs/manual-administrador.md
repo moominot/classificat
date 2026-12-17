@@ -19,17 +19,18 @@ Classificat gestiona un campionat: jugadors, rondes, aparellaments, resultats i 
 ## 3. Flux d'un campionat
 
 1. **Crea'l** a la pàgina d'inici: nom i plantilla (de sèrie o desada).
-2. **Afegeix jugadors** a *Jugadors* (a mà o important una llista). Pots obrir **inscripcions** perquè els jugadors se sol·licitin ells mateixos i tu les acceptis.
-3. **Etiquetes**: serveixen per agrupar jugadors (categories, grups) i filtrar la classificació.
-4. **Configura** (panell «Configuració», a la dreta; al mòbil, la roda dentada):
+2. **Defineix una fase** (*Configuració → Fases → + Nova fase*): **sense fase no es poden crear rondes**.
+3. **Afegeix jugadors** a *Jugadors* (a mà o important una llista). Pots obrir **inscripcions** perquè els jugadors se sol·licitin ells mateixos i tu les acceptis.
+4. **Etiquetes**: serveixen per agrupar jugadors (categories, grups) i filtrar la classificació.
+5. **Configura** (panell «Configuració», a la dreta; al mòbil, la roda dentada):
    - *Fases*: com es desenvolupa el campionat (suís, eliminatòria…).
    - *Formulari resultats*: preguntes que es fan en enviar un resultat.
    - *Configura premis*, *BARRUF* i *Ajustos* (estat, aspecte, cartell).
-5. **Crea una ronda** a *Rondes*. Els jugadors confirmen a Inici si hi són (presència).
-6. **Genera els aparellaments** de la ronda (automàtics o per CSV).
-7. **Introdueix els resultats** (tu, o els jugadors des del mòbil). També es poden importar per CSV o per full de puntuació (OCR, requereix clau d'Anthropic).
-8. **Tanca la ronda / fase** i repeteix des del punt 5.
-9. En acabar, marca el campionat com a **acabat** (*Ajustos → Estat*): apareixen els **Premis** als jugadors.
+6. **Crea una ronda** a *Rondes*. Els jugadors confirmen a Inici si hi són (presència).
+7. **Genera els aparellaments** de la ronda (automàtics o per CSV).
+8. **Introdueix els resultats** (tu, o els jugadors des del mòbil). També es poden importar per CSV o per full de puntuació (OCR, requereix clau d'Anthropic).
+9. **Tanca la ronda / fase** i repeteix des del punt 5.
+10. En acabar, marca el campionat com a **acabat** (*Ajustos → Estat*): apareixen els **Premis** als jugadors.
 
 La classificació s'actualitza sola; no cal recarregar.
 
