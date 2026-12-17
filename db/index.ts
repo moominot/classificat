@@ -42,14 +42,28 @@ export type DB = typeof db;
 // de manera que dues instàncies poden migrar i sembrar al mateix temps. Tot el
 // que hi ha aquí sota ha de ser **idempotent i tolerant a curses**: és el
 // mateix problema que va trencar les migracions de fases abans del redisseny.
-try {
-  migrate(db, { migrationsFolder: path.join(process.cwd(), 'db/migrations') });
-} catch (err) {
-  // Una altra instància ha aplicat la mateixa migració mentrestant. Drizzle
-  // embolcalla l'error d'SQLite: el motiu és a `cause`, no al missatge.
-  const motiu = `${(err as Error)?.message} ${((err as Error)?.cause as Error | undefined)?.message ?? ''}`;
-  if (!/already exists|duplicate column/i.test(motiu)) throw err;
+function migraAmbReintents() {
+  for (let intent = 1; ; intent++) {
+    try {
+      migrate(db, { migrationsFolder: path.join(process.cwd(), 'db/migrations') });
+      return;
+    } catch (err) {
+      // Drizzle embolcalla l'error d'SQLite: el motiu és a `cause`, no al missatge.
+      const e = err as { message?: string; code?: string; cause?: { message?: string; code?: string } };
+      const motiu = `${e?.message} ${e?.cause?.message ?? ''}`;
+      // Una altra instància ha aplicat la mateixa migració mentrestant.
+      if (/already exists|duplicate column/i.test(motiu)) return;
+      // La migració llegeix i després escriu dins una transacció: si una altra
+      // instància hi escriu entremig, SQLite retorna SQLITE_BUSY a l'instant,
+      // sense respectar `busy_timeout`. Les migracions són idempotents (drizzle
+      // les registra), així que n'hi ha prou de reintentar.
+      const ocupada = e?.code === 'SQLITE_BUSY' || e?.cause?.code === 'SQLITE_BUSY' || /database is locked/i.test(motiu);
+      if (!ocupada || intent >= 8) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100 * intent);
+    }
+  }
 }
+migraAmbReintents();
 
 // ─── Sembra ───────────────────────────────────────────────────────────────────
 
