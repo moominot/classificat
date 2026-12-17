@@ -7,7 +7,7 @@
  */
 export type Media =
   | { tipus: 'img'; fitxer: string; alt: string; mobil?: boolean }
-  | { tipus: 'video'; fitxer: string; alt: string };
+  | { tipus: 'video'; fitxer: string; alt: string; mobil?: boolean };
 
 export interface Pas {
   titol: string;
@@ -101,7 +101,7 @@ export const MANUAL: Seccio[] = [
         titol: '2. Controla les entrades i sortides',
         text: [
           'A **Participants**, cada jugador és verd (juga) o desmarcat (no juga). **Desmarca** qui no ha vingut o se’n va; **marca** qui arriba tard.',
-          'Els jugadors poden dir *Hi seré / No hi seré* des del mòbil i ho veuràs aquí. Per defecte, qui no ha contestat compta com a present.',
+          'Els jugadors poden dir *Hi seré / No hi seré* des de la pantalla principal (o, en acabar la partida, al pas «Continueu a la ronda N?» del formulari de resultats) i ho veuràs aquí. Per defecte, qui no ha contestat compta com a present. Demana’ls que ho facin **abans del sorteig**.',
         ],
         media: [
           { tipus: 'video', fitxer: 'presencia', alt: 'Animació: desmarcar i marcar jugadors' },
@@ -173,7 +173,7 @@ export const MANUAL: Seccio[] = [
       {
         titol: 'Tot funciona al mòbil',
         text: [
-          'Pots gestionar la ronda des del telèfon. Els jugadors hi entren escanejant el **codi QR** (botó *Compartir*, a dalt) i no necessiten compte.',
+          'Pots gestionar la ronda des del telèfon. Els jugadors hi entren escanejant el **codi QR** (botó *Compartir*, a dalt) i no necessiten compte. Tenen el seu propi manual a l’adreça /manual-jugador (també des de «Com funciona?» a l’Inici): pots compartir-los l’enllaç.',
         ],
         media: [
           { tipus: 'img', fitxer: 'mobil-admin', alt: 'Ronda vista des del mòbil com a administrador', mobil: true },

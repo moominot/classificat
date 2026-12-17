@@ -27,7 +27,12 @@ Si el campionat té les **inscripcions obertes** i no hi ets, escriu el teu nom 
 
 ## 4. Confirmar que hi seràs
 
-Quan l'organització crea una ronda nova, a **Inici** t'apareix un botó per dir si **hi ets o no**. Respon-hi perquè puguin fer bé els aparellaments.
+**Fes-ho abans que l'organització faci el sorteig de la ronda següent.**
+
+- **A la pantalla principal (Inici):** quan es crea una ronda nova, a dalt de tot apareix **«Jugaràs la ronda N?»**. Prem **Hi seré** o **No hi seré**. Pots canviar la resposta fins que es faci el sorteig.
+- **En acabar la partida:** al formulari d'enviament del resultat, el pas **«Continueu a la ronda N?»** et deixa marcar **Sí / No** per a cada jugador de la taula.
+
+Si algú marxa, no el posaran en cap taula.
 
 ## 5. Enviar un resultat
 
@@ -48,5 +53,7 @@ A **Classificació** veuràs la posició, els punts i els **desempats** (per qu�
 - **Vull canviar el tema clar/fosc:** botó del tema a la capçalera.
 
 ---
+
+*Aquest manual també és dins l'aplicació, amb captures i animacions: `/manual-jugador` (o «Com funciona?» a l'Inici).*
 
 *Les opcions de gestió (Fases, Ajustos, Premis, Etiquetes, Projector…) són només per a administradors i no t'apareixeran.*

@@ -81,6 +81,9 @@ export default function PresenciaJugador({
           </div>
           <Button disabled={!triat} loading={loading} onClick={identifica}>Sóc jo</Button>
         </div>
+        <a href="/manual-jugador" className="inline-block text-xs text-accent-ink hover:underline">
+          Com funciona?
+        </a>
         {error && <p className="text-sm text-loss">{error}</p>}
       </div>
     );
@@ -130,6 +133,7 @@ export default function PresenciaJugador({
         <button type="button" onClick={oblida} disabled={loading} className="text-accent-ink hover:underline">
           No sóc jo
         </button>
+        <a href="/manual-jugador" className="ml-auto text-accent-ink hover:underline">Com funciona?</a>
       </div>
       {error && <p className="text-sm text-loss">{error}</p>}
     </div>
