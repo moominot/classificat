@@ -20,7 +20,7 @@ Classificat gestiona un campionat: jugadors, rondes, aparellaments, resultats i 
 
 1. **Crea'l** a la pàgina d'inici: nom i plantilla (de sèrie o desada).
 2. **Defineix una fase** (*Configuració → Fases → + Nova fase*): **sense fase no es poden crear rondes**.
-3. **Afegeix jugadors** a *Jugadors* (a mà o important una llista). Pots obrir **inscripcions** perquè els jugadors se sol·licitin ells mateixos i tu les acceptis.
+3. **Afegeix jugadors** a *Jugadors* (a mà o important una llista). Pots obrir **inscripcions** perquè els jugadors se sol·licitin ells mateixos i tu les acceptis. Qui s'incorpora entre rondes ha de **identificar-se o inscriure's** i marcar **Hi seré** a la pestanya **Inici** quan s'obre la ronda nova i **abans del sorteig**: avisa'l.
 4. **Etiquetes**: serveixen per agrupar jugadors (categories, grups) i filtrar la classificació.
 5. **Configura** (panell «Configuració», a la dreta; al mòbil, la roda dentada):
    - *Fases*: com es desenvolupa el campionat (suís, eliminatòria…).
