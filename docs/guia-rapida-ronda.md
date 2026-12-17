@@ -18,7 +18,7 @@ A la pàgina de la ronda, a **Participants**, cada jugador surt marcat en verd (
 - **Marca** qui arriba tard.
 - Els jugadors poden dir **«Hi seré / No hi seré»** des del mòbil: ho veuràs reflectit aquí. Qui no ha contestat compta com a present.
 - Jugador nou? A **Jugadors**, afegeix-lo amb **+ Afegeix**. Si hi ha inscripcions obertes, accepta les sol·licituds a **Inici**.
-- **Si algú s'incorpora entre rondes, avisa'l:** quan s'obri la ronda nova, a la pestanya **Inici** ha d'**identificar-se** (si ja és a la llista) **o inscriure's** (si no hi és i les inscripcions són obertes) i marcar **Hi seré**, **abans que facis el sorteig**.
+- **Si algú s'incorpora entre rondes, avisa'l:** quan s'obri la ronda nova, a la pestanya **Inici** ha d'**identificar-se** (si ja és a la llista) **o inscriure's** (si no hi és; cal tenir activat *Ajustos → General → Permetre inscripcions mentre el campionat és en joc*) i marcar **Hi seré**, **abans que facis el sorteig**.
 
 ### 3. Fes el sorteig
 Prem **Generar aparellaments**, revisa l'ordre i confirma. Surten les taules i els contrincants.

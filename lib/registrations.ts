@@ -11,6 +11,15 @@ import type { Viewer } from '@/lib/authz';
  * sol·licitud pendent no compta enlloc més que en aquesta llista.
  */
 
+/**
+ * Es pot demanar inscripció? Sempre amb l'estat «inscripcions obertes»; i amb
+ * «en joc» només si l'administrador ho ha permès als Ajustos
+ * (`lateRegistration`), per als jugadors que s'incorporen entre rondes.
+ */
+export function inscripcionsObertes(t: { status: string; lateRegistration: boolean }): boolean {
+  return t.status === 'registration' || (t.status === 'active' && t.lateRegistration);
+}
+
 /** Les sol·licituds pendents, les més antigues primer (és l'ordre en què s'han de validar). */
 export async function loadPendingRequests(tournamentId: string): Promise<RegistrationRequest[]> {
   return db

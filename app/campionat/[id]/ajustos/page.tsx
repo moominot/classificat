@@ -24,6 +24,7 @@ export default async function AjustosPage({ params }: { params: Promise<{ id: st
       nom={tournament.name}
       adrecaCurta={tournament.shortPath}
       estat={tournament.status}
+      inscripcioEnJoc={tournament.lateRegistration}
       visibilitat={tournament.visibility ?? DEFAULT_VISIBILITY}
       currentAccountId={account.id}
       pendentsCompten={tournament.presencePendingAs}

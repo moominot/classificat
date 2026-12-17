@@ -10,7 +10,7 @@ import { loadPresence, roundAwaitingPresence } from '@/lib/presence';
 import { loadEntrants, loadTags } from '@/lib/db-helpers';
 import { loadStandings } from '@/lib/standings-service';
 import { resolveTiebreaker } from '@/lib/pairing/tiebreakers';
-import { findViewerRequest, loadPendingRequests, toSollicitud } from '@/lib/registrations';
+import { findViewerRequest, inscripcionsObertes, loadPendingRequests, toSollicitud } from '@/lib/registrations';
 import ExplicacioDesempats from '@/components/ExplicacioDesempats';
 import PresenciaJugador from './PresenciaJugador';
 import InscripcioJugador from './InscripcioJugador';
@@ -70,7 +70,7 @@ export default async function CampionatInici({ params }: { params: Promise<{ id:
   // Inscripcions obertes: el jugador s'hi apunta des d'aquí i veu qui hi ha.
   // Qui gestiona la competició hi valida les sol·licituds, encara que ja les
   // hagi tancades.
-  const obertes = tournament.status === 'registration';
+  const obertes = inscripcionsObertes(tournament);
   const pendents = obertes || canManage ? await loadPendingRequests(id) : [];
   const sollicitud = obertes && !canManage && !viewer.entryId ? await findViewerRequest(id, viewer) : null;
 

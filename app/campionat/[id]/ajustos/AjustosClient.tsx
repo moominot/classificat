@@ -55,6 +55,7 @@ export default function AjustosClient({
   nom,
   adrecaCurta,
   estat,
+  inscripcioEnJoc,
   visibilitat,
   currentAccountId,
   pendentsCompten,
@@ -69,6 +70,7 @@ export default function AjustosClient({
   nom: string;
   adrecaCurta: string | null;
   estat: TournamentStatus;
+  inscripcioEnJoc: boolean;
   infoPublica: InfoPublica;
   cartell: string | null;
   imatgeFons: string | null;
@@ -105,7 +107,7 @@ export default function AjustosClient({
 
       {seccio === 'identitat' && (
         <>
-          <General tournamentId={tournamentId} nom={nom} adrecaCurta={adrecaCurta} estat={estat} />
+          <General tournamentId={tournamentId} nom={nom} adrecaCurta={adrecaCurta} estat={estat} inscripcioEnJoc={inscripcioEnJoc} />
           <Informacio tournamentId={tournamentId} infoPublica={infoPublica} />
           <ColorTema tournamentId={tournamentId} inicial={colorTema} />
           <ImatgeCampionat
@@ -215,11 +217,13 @@ function General({
   nom,
   adrecaCurta,
   estat,
+  inscripcioEnJoc,
 }: {
   tournamentId: string;
   nom: string;
   adrecaCurta: string | null;
   estat: TournamentStatus;
+  inscripcioEnJoc: boolean;
 }) {
   const router = useRouter();
   const [nomNou, setNomNou] = useState(nom);
@@ -227,6 +231,7 @@ function General({
   const [origen, setOrigen] = useState('');
   useEffect(() => setOrigen(window.location.origin), []);
   const [estatNou, setEstatNou] = useState<TournamentStatus>(estat);
+  const [enJoc, setEnJoc] = useState(inscripcioEnJoc);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [desat, setDesat] = useState(false);
@@ -238,7 +243,7 @@ function General({
     }
     setLoading(true);
     setDesat(false);
-    const err = await patchCompeticio(tournamentId, { name: nomNou.trim(), status: estatNou, shortPath: curta });
+    const err = await patchCompeticio(tournamentId, { name: nomNou.trim(), status: estatNou, shortPath: curta, lateRegistration: enJoc });
     setError(err);
     setDesat(!err);
     setLoading(false);
@@ -276,6 +281,12 @@ function General({
           <option key={e.value} value={e.value}>{e.label}</option>
         ))}
       </Select>
+      <Interruptor
+        label="Permetre inscripcions mentre el campionat és en joc"
+        hint="Per als jugadors que s'incorporen entre rondes: a l'inici veuran el formulari per inscriure's (com amb «Inscripcions obertes») i les sol·licituds s'han de validar a Jugadors. Només té efecte amb l'estat «En joc»."
+        value={enJoc}
+        onChange={setEnJoc}
+      />
       <PeuDesar loading={loading} error={error} desat={desat} onSave={desa} />
     </Grup>
   );

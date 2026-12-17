@@ -6,7 +6,7 @@ import { v4 as uuid } from 'uuid';
 import { db } from '@/db';
 import { registrationRequests, tournaments } from '@/db/schema';
 import { getViewer, requireTournamentAccess } from '@/lib/authz';
-import { findDuplicate, findViewerRequest, loadPendingRequests } from '@/lib/registrations';
+import { findDuplicate, findViewerRequest, inscripcionsObertes, loadPendingRequests } from '@/lib/registrations';
 import { DEVICE_COOKIE, DEVICE_COOKIE_OPTIONS } from '@/lib/session';
 
 type Params = { params: Promise<{ tournamentId: string }> };
@@ -36,11 +36,11 @@ export async function POST(req: Request, { params }: Params) {
   const { tournamentId } = await params;
 
   const [tournament] = await db
-    .select({ status: tournaments.status })
+    .select({ status: tournaments.status, lateRegistration: tournaments.lateRegistration })
     .from(tournaments)
     .where(eq(tournaments.id, tournamentId));
   if (!tournament) return NextResponse.json({ error: 'Competició no trobada' }, { status: 404 });
-  if (tournament.status !== 'registration') {
+  if (!inscripcionsObertes(tournament)) {
     return NextResponse.json({ error: 'Les inscripcions no estan obertes' }, { status: 409 });
   }
 

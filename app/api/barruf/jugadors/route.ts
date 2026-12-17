@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
+import { inscripcionsObertes as inscripcionsObertesTorneig } from '@/lib/registrations';
 import { db } from '@/db';
 import { tournaments } from '@/db/schema';
 import { requireRole } from '@/lib/authz';
@@ -61,8 +62,8 @@ export async function GET(req: Request) {
 async function inscripcionsObertes(tournamentId: string | null): Promise<boolean> {
   if (!tournamentId) return false;
   const [row] = await db
-    .select({ status: tournaments.status })
+    .select({ status: tournaments.status, lateRegistration: tournaments.lateRegistration })
     .from(tournaments)
     .where(eq(tournaments.id, tournamentId));
-  return row?.status === 'registration';
+  return row ? inscripcionsObertesTorneig(row) : false;
 }

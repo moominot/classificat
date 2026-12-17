@@ -78,6 +78,12 @@ export async function PATCH(req: Request, { params }: Params) {
     }
     updates.askPresence = body.askPresence;
   }
+  if (body.lateRegistration !== undefined) {
+    if (typeof body.lateRegistration !== 'boolean') {
+      return NextResponse.json({ error: 'Valor no vàlid per a les inscripcions durant el campionat' }, { status: 400 });
+    }
+    updates.lateRegistration = body.lateRegistration;
+  }
   if (body.accent !== undefined) {
     if (body.accent === null || body.accent === '') {
       updates.accent = null;

@@ -102,7 +102,7 @@ export const MANUAL: Seccio[] = [
         text: [
           'A **Participants**, cada jugador és verd (juga) o desmarcat (no juga). **Desmarca** qui no ha vingut o se’n va; **marca** qui arriba tard.',
           'Els jugadors poden dir *Hi seré / No hi seré* des de la pantalla principal (o, en acabar la partida, al pas «Continueu a la ronda N?» del formulari de resultats) i ho veuràs aquí. Per defecte, qui no ha contestat compta com a present. Demana’ls que ho facin **abans del sorteig**.',
-          '**Si algú s’incorpora entre rondes, avisa’l:** quan s’obri la ronda nova, a la pestanya **Inici** ha de **identificar-se** (si ja és a la llista) **o inscriure’s** (si no hi és i les inscripcions són obertes) i després marcar **Hi seré**. Ha de fer-ho **abans que facis el sorteig**; si no, no el posaràs en cap taula.',
+          '**Si algú s’incorpora entre rondes, avisa’l:** quan s’obri la ronda nova, a la pestanya **Inici** ha de **identificar-se** (si ja és a la llista) **o inscriure’s** (si no hi és; cal que hagis activat *Ajustos → General → Permetre inscripcions mentre el campionat és en joc*, o que les inscripcions estiguin obertes) i després marcar **Hi seré**. Ha de fer-ho **abans que facis el sorteig**; si no, no el posaràs en cap taula.',
         ],
         media: [
           { tipus: 'video', fitxer: 'presencia', mobil: true, alt: 'Animació: desmarcar i marcar jugadors' },
