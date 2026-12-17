@@ -27,7 +27,8 @@ if (!PASS) throw new Error('Cal MANUAL_PASS');
 
 const OUT = path.join(__dirname, '..', 'public', 'manual');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'manual-'));
-const VIEW = { width: 1280, height: 800 };
+const VIEW = { width: 1280, height: 800 }; // captures d'escriptori
+const MOBIL = { width: 390, height: 780 }; // animacions: es fan servir des del mòbil de cadascú
 
 const JUGADORS = [
   'Maria Ferrer', 'Joan Pons', 'Catalina Mas', 'Pere Roig', 'Antònia Vidal', 'Biel Serra',
@@ -120,8 +121,8 @@ async function main() {
   // ── Clips ───────────────────────────────────────────────────────────────
   async function clip(nom, fn) {
     const c = await browser.newContext({
-      viewport: VIEW, storageState: estat,
-      recordVideo: { dir: path.join(TMP, 'v-' + nom), size: VIEW },
+      viewport: MOBIL, isMobile: true, hasTouch: true, deviceScaleFactor: 2, storageState: estat,
+      recordVideo: { dir: path.join(TMP, 'v-' + nom), size: MOBIL },
     });
     await c.addInitScript(CURSOR);
     const pg = await c.newPage();

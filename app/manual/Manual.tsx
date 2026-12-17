@@ -78,7 +78,7 @@ function Figura({ m }: { m: Media }) {
       <video
         src={`${base}.webm`}
         aria-label={m.alt}
-        className={m.mobil ? 'w-[60%] min-w-48 max-w-64 rounded-xl border border-border' : 'w-full rounded-xl border border-border'}
+        className={m.mobil ? 'w-full max-w-xs sm:w-72 rounded-xl border border-border' : 'w-full rounded-xl border border-border'}
         autoPlay
         loop
         muted
@@ -94,7 +94,7 @@ function Figura({ m }: { m: Media }) {
       src={`${base}.png`}
       alt={m.alt}
       loading="lazy"
-      className={m.mobil ? 'w-[45%] min-w-40 max-w-60 rounded-xl border border-border' : 'w-full rounded-xl border border-border'}
+      className={m.mobil ? 'w-full max-w-xs sm:w-72 rounded-xl border border-border' : 'w-full rounded-xl border border-border'}
     />
   );
 }

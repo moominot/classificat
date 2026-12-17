@@ -94,7 +94,7 @@ export const MANUAL: Seccio[] = [
         titol: '1. Crea la ronda',
         text: ['A **Rondes**, prem **+ Ronda N** i confirma. Neix com a **esborrany**: els jugadors encara no la veuen.'],
         media: [
-          { tipus: 'video', fitxer: 'crear-ronda', alt: 'Animació: crear la ronda 1' },
+          { tipus: 'video', fitxer: 'crear-ronda', alt: 'Animació: crear la ronda 1', mobil: true },
         ],
       },
       {
@@ -105,8 +105,8 @@ export const MANUAL: Seccio[] = [
           '**Si algú s’incorpora entre rondes, avisa’l:** quan s’obri la ronda nova, a la pestanya **Inici** ha de **identificar-se** (si ja és a la llista) **o inscriure’s** (si no hi és i les inscripcions són obertes) i després marcar **Hi seré**. Ha de fer-ho **abans que facis el sorteig**; si no, no el posaràs en cap taula.',
         ],
         media: [
-          { tipus: 'video', fitxer: 'presencia', alt: 'Animació: desmarcar i marcar jugadors' },
-          { tipus: 'img', fitxer: 'participants', alt: 'Llista de participants d’una ronda' },
+          { tipus: 'video', fitxer: 'presencia', mobil: true, alt: 'Animació: desmarcar i marcar jugadors' },
+          { tipus: 'img', fitxer: 'participants', mobil: true, alt: 'Llista de participants d’una ronda' },
         ],
       },
       {
@@ -116,8 +116,8 @@ export const MANUAL: Seccio[] = [
           'Si t’has equivocat, prem **Esborra els aparellaments** i torna-ho a fer (mentre la ronda no estigui tancada).',
         ],
         media: [
-          { tipus: 'video', fitxer: 'sorteig', alt: 'Animació: generar els aparellaments' },
-          { tipus: 'img', fitxer: 'aparellaments', alt: 'Aparellaments generats' },
+          { tipus: 'video', fitxer: 'sorteig', alt: 'Animació: generar els aparellaments', mobil: true },
+          { tipus: 'img', fitxer: 'aparellaments', mobil: true, alt: 'Aparellaments generats' },
         ],
       },
       {
@@ -127,8 +127,8 @@ export const MANUAL: Seccio[] = [
           'L’estat passa d’*Esborrany* a **En curs**.',
         ],
         media: [
-          { tipus: 'video', fitxer: 'publicar', alt: 'Animació: publicar la ronda' },
-          { tipus: 'img', fitxer: 'publicada', alt: 'Ronda publicada (en curs)' },
+          { tipus: 'video', fitxer: 'publicar', alt: 'Animació: publicar la ronda', mobil: true },
+          { tipus: 'img', fitxer: 'publicada', mobil: true, alt: 'Ronda publicada (en curs)' },
         ],
       },
     ],
@@ -145,8 +145,8 @@ export const MANUAL: Seccio[] = [
           'També pots **importar resultats per CSV** des de la pàgina de la ronda.',
         ],
         media: [
-          { tipus: 'video', fitxer: 'resultat', alt: 'Animació: introduir un resultat' },
-          { tipus: 'img', fitxer: 'confirma-resultat', alt: 'Pas de confirmació del resultat' },
+          { tipus: 'video', fitxer: 'resultat', alt: 'Animació: introduir un resultat', mobil: true },
+          { tipus: 'img', fitxer: 'confirma-resultat', mobil: true, alt: 'Pas de confirmació del resultat' },
         ],
       },
       {
@@ -156,8 +156,8 @@ export const MANUAL: Seccio[] = [
           'Torna al pas 1 amb la ronda següent.',
         ],
         media: [
-          { tipus: 'video', fitxer: 'tancar', alt: 'Animació: tancar la ronda' },
-          { tipus: 'img', fitxer: 'tancada', alt: 'Ronda tancada' },
+          { tipus: 'video', fitxer: 'tancar', alt: 'Animació: tancar la ronda', mobil: true },
+          { tipus: 'img', fitxer: 'tancada', mobil: true, alt: 'Ronda tancada' },
         ],
       },
       {
