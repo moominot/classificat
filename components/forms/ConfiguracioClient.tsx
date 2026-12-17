@@ -7,6 +7,7 @@ import Input from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { readError } from '@/lib/http';
 import { AI_MODELS } from '@/lib/ai-models';
+import ActualitzarApp from './ActualitzarApp';
 
 export default function ConfiguracioClient({
   barrufApiUrl,
@@ -313,6 +314,8 @@ export default function ConfiguracioClient({
         {dbState.status === 'restarting' && <p className="text-sm text-win mt-3">{dbState.message}</p>}
         {dbState.status === 'error' && <p className="text-sm text-loss mt-3">{dbState.message}</p>}
       </Card>
+
+      {isSuperadmin && <ActualitzarApp />}
     </div>
   );
 }
