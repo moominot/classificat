@@ -114,6 +114,27 @@ export const MANUAL_JUGADOR: Seccio[] = [
     ],
   },
   {
+    id: 'trobades',
+    titol: '6. Trobades (si n’hi ha)',
+    intro: 'Si l’organització convoca una trobada (un dia i un lloc per jugar), apareix la pestanya **Trobades**.',
+    passos: [
+      {
+        titol: 'Digues si hi seràs',
+        text: [
+          'Prem **Hi seré** o **No hi seré**. Cal haver dit qui ets. Pots canviar-ho quan vulguis, tret que l’organització t’ho hagi marcat ella.',
+          'Si hi seràs, mira **Les teves partides pendents**: la que està **marcada** és la prevista per a la trobada. Tria-la (**Jugaré aquesta partida**) i marca **He avisat el rival** quan hi hagis parlat.',
+          'Veus també qui més hi serà.',
+        ],
+      },
+      {
+        titol: 'Escriure al rival',
+        text: [
+          'Si tens **compte** i ets inscrit al campionat, a cada partida i a la pàgina de cada jugador hi ha un botó per escriure-li per **WhatsApp**. Sense compte no surt el botó: demana el contacte a l’organització.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'ajuda',
     titol: 'Ajuda ràpida',
     passos: [
@@ -123,6 +144,7 @@ export const MANUAL_JUGADOR: Seccio[] = [
           '**No trobo el meu nom:** demana a l’organització que t’inscrigui (o, si hi ha inscripcions obertes, envia la sol·licitud des d’Inici).',
           '**No veig la pregunta «Jugaràs la ronda N?»:** encara no hi ha ronda nova, o ja has de dir primer qui ets.',
           '**No veig la ronda nova:** encara no s’ha publicat; torna-ho a mirar més tard.',
+          '**No veig la pestanya «Trobades»:** l’organització encara no n’ha convocat cap.',
           '**He confirmat el resultat per error:** avisa l’organització; ells el poden corregir.',
         ],
       },

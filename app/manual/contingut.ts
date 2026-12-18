@@ -168,6 +168,40 @@ export const MANUAL: Seccio[] = [
     ],
   },
   {
+    id: 'trobades',
+    titol: 'Trobades (opcional)',
+    intro: 'Per a lligues amb jornades presencials (p. ex. «quedem els dimecres»): els jugadors diuen si hi seran i quina partida jugaran, i tu veus qui hi haurà i què es jugarà de debò.',
+    passos: [
+      {
+        titol: '1. Activa-ho',
+        text: [
+          'Ves a *Ajustos → General* i activa **Trobades**. Apagat (per defecte) no apareix res. Un cop activat surt la pestanya **Trobades**.',
+        ],
+      },
+      {
+        titol: '2. Prepara la propera trobada',
+        text: [
+          'A **Trobades** indica el **dia i l’hora**, el **lloc** i unes notes. Hi ha una sola trobada, «la propera».',
+          'Marca les **partides que tocaria jugar** (aparellaments sense resultat). Quan ho tinguis, prem **Confirma i publica**: fins aleshores és un esborrany que els jugadors no veuen.',
+        ],
+      },
+      {
+        titol: '3. Segueix qui hi serà',
+        text: [
+          'Veus qui hi serà, qui no i qui no ha respost, i per a cada partida prevista si **es jugarà** (els dos hi seran i l’han triada), **per confirmar** o **no es jugarà** (algú no ve). Es refresca sol.',
+          'Pots marcar tu qualsevol jugador (**Hi és** / **No hi és**): el que marques tu **preval** i el jugador no ho pot desfer. **Treu la marca** el deixa sense resposta.',
+        ],
+      },
+      {
+        titol: 'El telèfon dels jugadors',
+        text: [
+          'A *Jugadors* pots desar el **telèfon** de cada jugador amb el **prefix internacional** (p. ex. +34 612 345 678); sense prefix no es desa.',
+          'El telèfon el veus tu i els jugadors amb **compte** inscrits al campionat, que el fan servir per escriure per **WhatsApp**. Els convidats i els qui només han triat el nom («Sóc jo») no veuen cap botó de WhatsApp.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'mobil',
     titol: 'Des del mòbil',
     passos: [
