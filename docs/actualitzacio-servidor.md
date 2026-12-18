@@ -53,6 +53,7 @@ journalctl -u classificat-actualitzador.service
 
 ## Si falla
 
+- **`fatal: detected dubious ownership`:** l'actualitzador corre com a root i el repositori és d'un altre usuari. Des de la versió que ho corregeix, l'script fa el `git pull` **com a propietari del repositori** (amb les seves credencials). Si encara et surt, comprova que el repositori sigui d'un usuari normal (`stat -c %U .`) i fes un `git pull` manual com a aquest usuari per posar-te al dia.
 - **`git pull` ha fallat:** hi ha canvis locals al servidor (p. ex. a `.gitignore`) o la branca ha divergit. Soluciona-ho a mà (`git status`, `git checkout <fitxer>`) i torna-ho a provar. L'script usa `--ff-only`: mai fa merges ni sobreescriu res.
 - **`docker compose` ha fallat:** mira el registre; la versió anterior segueix funcionant.
 - **El botó diu «el servidor no ha recollit la petició»:** l'actualitzador no està instal·lat o la unitat està aturada (`systemctl status classificat-actualitzador.path`).

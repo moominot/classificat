@@ -21,6 +21,20 @@ LOG="$DATA/actualitzacio.log"
 exec 9>"$DATA/.actualitzador.lock"
 flock -n 9 || exit 0
 
+# `git` es nega a treballar en un repositori d'un altre usuari («dubious
+# ownership»), i si el féssim com a root deixaríem fitxers de root dins el
+# repositori i no tindríem les credencials de l'usuari. Per això, si l'script
+# corre com a root (systemd) i el repositori és d'un altre usuari, el git es
+# fa com a aquest usuari. `docker compose` sí que ha de ser root/docker.
+PROPIETARI="$(stat -c %U "$REPO")"
+git_del_propietari() {
+  if [ "$(id -u)" -eq 0 ] && [ "$PROPIETARI" != "root" ]; then
+    runuser -u "$PROPIETARI" -- env HOME="$(getent passwd "$PROPIETARI" | cut -d: -f6)" git -C "$REPO" "$@"
+  else
+    git -C "$REPO" "$@"
+  fi
+}
+
 ara() { date -Iseconds; }
 # Els valors són sempre fixos (cap text extern): no cal escapar res al JSON.
 escriu_estat() { # estat, pas, final
@@ -36,7 +50,7 @@ cd "$REPO" || { escriu_estat error "carpeta del repositori" "$(ara)"; exit 1; }
 
 {
   echo "=== $(ara) · git pull ==="
-  if ! git pull --ff-only; then
+  if ! git_del_propietari pull --ff-only; then
     echo "!!! git pull ha fallat (canvis locals o conflicte?)"
     escriu_estat error "git pull" "$(ara)"
     exit 1

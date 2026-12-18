@@ -26,6 +26,7 @@ fi
 
 command -v docker >/dev/null || { echo "No s'ha trobat docker." >&2; exit 1; }
 command -v git >/dev/null || { echo "No s'ha trobat git." >&2; exit 1; }
+command -v runuser >/dev/null || { echo "No s'ha trobat runuser (paquet util-linux)." >&2; exit 1; }
 command -v flock >/dev/null || { echo "No s'ha trobat flock (paquet util-linux)." >&2; exit 1; }
 mkdir -p "$REPO/data"
 chmod +x "$REPO/deploy/actualitzador.sh"
