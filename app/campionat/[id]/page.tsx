@@ -13,6 +13,7 @@ import { resolveTiebreaker } from '@/lib/pairing/tiebreakers';
 import { findViewerRequest, inscripcionsObertes, loadPendingRequests, toSollicitud } from '@/lib/registrations';
 import ExplicacioDesempats from '@/components/ExplicacioDesempats';
 import PresenciaJugador from './PresenciaJugador';
+import ConfirmacionsRonda from './ConfirmacionsRonda';
 import InscripcioJugador from './InscripcioJugador';
 import InfoCampionat from './InfoCampionat';
 import SollicitudsInscripcio from './SollicitudsInscripcio';
@@ -116,6 +117,14 @@ export default async function CampionatInici({ params }: { params: Promise<{ id:
           entryId={viewer.entryId}
           roundNumber={rondaPerConfirmar}
           estat={viewer.entryId ? (presencia.get(viewer.entryId)?.status ?? 'pending') : 'pending'}
+        />
+      )}
+
+      {canManage && rondaPerConfirmar !== null && (
+        <ConfirmacionsRonda
+          roundNumber={rondaPerConfirmar}
+          roundHref={`/campionat/${id}/rondes/${totesRondes.find((r) => r.number === rondaPerConfirmar)?.id ?? ''}`}
+          jugadors={jugadorsActius.map((j) => ({ ...j, status: presencia.get(j.id)?.status ?? 'pending' }))}
         />
       )}
 
