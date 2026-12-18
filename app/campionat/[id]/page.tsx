@@ -65,7 +65,8 @@ export default async function CampionatInici({ params }: { params: Promise<{ id:
   const rondaPerConfirmar = await roundAwaitingPresence(id);
   const presencia = rondaPerConfirmar !== null ? await loadPresence(id, rondaPerConfirmar) : new Map();
   const jugadorsActius = jugadors.filter((j) => j.isActive).map((j) => ({ id: j.id, name: j.displayName }));
-  const mostraPresencia = !canManage && jugadorsActius.length > 0;
+  // També per a qui gestiona: un admin pot ser jugador (tria «Sóc jo» i confirma la ronda).
+  const mostraPresencia = jugadorsActius.length > 0;
 
   // Inscripcions obertes: el jugador s'hi apunta des d'aquí i veu qui hi ha.
   // Qui gestiona la competició hi valida les sol·licituds, encara que ja les
