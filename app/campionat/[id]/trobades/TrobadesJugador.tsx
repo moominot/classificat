@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { useViewer } from '@/components/ViewerContext';
-import type { MeetupView } from '@/lib/meetups';
+import type { MatchInfo, MeetupView } from '@/lib/meetups';
 
 const REFRESC_MS = 10_000;
 
@@ -24,7 +24,7 @@ const JUGARA = {
 } as const;
 
 /** Vista de la trobada per al jugador (mòbil primer): respondre, triar partida i escriure al rival. */
-export default function TrobadesJugador({ tournamentId, view }: { tournamentId: string; view: MeetupView }) {
+export default function TrobadesJugador({ tournamentId, view, pendents }: { tournamentId: string; view: MeetupView; pendents: MatchInfo[] }) {
   const router = useRouter();
   const { entryId, role } = useViewer();
   const base = `/api/tournaments/${tournamentId}/meetup`;
@@ -48,7 +48,11 @@ export default function TrobadesJugador({ tournamentId, view }: { tournamentId: 
   const clauServidor = `${meuServidor?.status}|${meuServidor?.matchId}|${meuServidor?.rivalContacted}`;
   useEffect(() => { setLocal(null); }, [clauServidor]);
   const meu = meuServidor && local ? { ...meuServidor, ...local } : meuServidor;
-  const lesMeves = entryId ? view.matches.filter((m) => m.players.some((p) => p.entryId === entryId) && !m.played) : [];
+  const previstes = new Set(view.matches.map((m) => m.matchId));
+  const lesMeves = [...pendents].sort(
+    (a, b) => Number(previstes.has(b.matchId)) - Number(previstes.has(a.matchId)) || a.roundNumber - b.roundNumber || a.tableNumber - b.tableNumber
+  );
+  const estatDe = new Map(view.attendees.map((a) => [a.entryId, a.status]));
   const bloquejat = meu?.source === 'admin' && meu.status !== 'pending';
   const potEscriure = role === 'user' && entryId !== null;
 
@@ -104,65 +108,71 @@ export default function TrobadesJugador({ tournamentId, view }: { tournamentId: 
             {bloquejat && <p className="text-sm text-ink-3">L’organització ja ho ha marcat per tu: si cal canviar-ho, parla-hi.</p>}
             {error && <p role="alert" className="text-sm text-loss">{error}</p>}
 
-            {meu?.status === 'confirmed' && (
-              <div className="space-y-3 border-t border-border pt-4">
-                <h3 className="text-sm font-semibold text-ink-2">Quina partida jugaràs?</h3>
-                {lesMeves.length === 0 && <p className="text-sm text-ink-3">No tens cap partida prevista en aquesta trobada.</p>}
-                {lesMeves.map((m) => {
-                  const rivals = m.players.filter((p) => p.entryId !== entryId);
-                  const triada = meu.matchId === m.matchId;
-                  return (
-                    <div key={m.matchId} className={`rounded-xl border p-3 space-y-2 ${triada ? 'border-accent' : 'border-border'}`}>
-                      <label className="flex items-start gap-3 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="partida"
-                          className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
-                          checked={triada}
-                          disabled={ocupat || bloquejat}
-                          onChange={() => respon('confirmed', m.matchId, false)}
-                        />
-                        <span className="text-ink">
-                          {rivals.length > 0 ? <>Contra <strong>{rivals.map((r) => r.name).join(', ')}</strong></> : 'Descans (bye)'}
-                          <span className="text-ink-3"> · Ronda {m.roundNumber}</span>
-                        </span>
-                      </label>
-                      {triada && rivals.length > 0 && (
-                        <div className="pl-7 space-y-2">
-                          <label className="flex items-center gap-2 text-sm text-ink-2 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4 accent-[var(--color-accent)]"
-                              checked={meu.rivalContacted}
-                              disabled={ocupat || bloquejat}
-                              onChange={(e) => respon('confirmed', m.matchId, e.target.checked)}
-                            />
-                            He avisat el rival
-                          </label>
-                          {potEscriure && rivals.map((r) => <BotoWhatsApp key={r.entryId} tournamentId={tournamentId} entryId={r.entryId} nom={r.name} />)}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
           </Card>
         </section>
       )}
 
-      <section className="space-y-3">
-        <h2 className="font-display font-bold text-ink">Partides previstes</h2>
-        <Card className="space-y-2">
-          {view.matches.length === 0 && <p className="text-sm text-ink-3">Encara no hi ha partides previstes.</p>}
-          {[...view.matches].sort((a, b) => a.roundNumber - b.roundNumber || a.tableNumber - b.tableNumber).map((m) => (
-            <div key={m.matchId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <span className="text-sm text-ink">{m.players.map((p) => p.name).join(' – ')}</span>
-              <Badge color={JUGARA[m.willPlay].color}>{JUGARA[m.willPlay].text}</Badge>
-            </div>
-          ))}
-        </Card>
-      </section>
+      {entryId && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="font-display font-bold text-ink">Les teves partides pendents</h2>
+            <p className="text-sm text-ink-3">
+              La marcada és la prevista per a aquesta trobada
+              {meu?.status === 'confirmed' ? ': tria quina jugaràs.' : '.'}
+            </p>
+          </div>
+          {lesMeves.length === 0 && <Card><p className="text-sm text-ink-3">No tens cap partida pendent.</p></Card>}
+          {lesMeves.map((m) => {
+            const rivals = m.players.filter((p) => p.entryId !== entryId);
+            const prevista = previstes.has(m.matchId);
+            const triada = prevista && meu?.status === 'confirmed' && meu.matchId === m.matchId;
+            const potTriar = prevista && meu?.status === 'confirmed';
+            return (
+              <Card key={m.matchId} className={`space-y-2 ${prevista ? 'ring-2 ring-accent' : ''}`}>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span className="text-ink">
+                    {rivals.length > 0 ? <>Contra <strong>{rivals.map((r) => r.name).join(', ')}</strong></> : 'Descans (bye)'}
+                    <span className="text-ink-3"> · Ronda {m.roundNumber}</span>
+                  </span>
+                  {prevista && <Badge color="blue">Prevista a la trobada</Badge>}
+                </div>
+                {prevista && rivals.length > 0 && (
+                  <p className="text-sm text-ink-3">
+                    {rivals.map((r) => `${r.name}: ${ESTAT[estatDe.get(r.entryId) ?? 'pending'].text.toLowerCase()}`).join(' · ')}
+                    {' · '}{JUGARA[view.matches.find((x) => x.matchId === m.matchId)?.willPlay ?? 'maybe'].text.toLowerCase()}
+                  </p>
+                )}
+                {potTriar && (
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="partida"
+                      className="h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+                      checked={triada}
+                      disabled={ocupat || bloquejat}
+                      onChange={() => respon('confirmed', m.matchId, false)}
+                    />
+                    <span className="text-sm text-ink">Jugaré aquesta partida</span>
+                  </label>
+                )}
+                {triada && rivals.length > 0 && (
+                  <label className="flex items-center gap-2 pl-7 text-sm text-ink-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[var(--color-accent)]"
+                      checked={meu!.rivalContacted}
+                      disabled={ocupat || bloquejat}
+                      onChange={(e) => respon('confirmed', m.matchId, e.target.checked)}
+                    />
+                    He avisat el rival
+                  </label>
+                )}
+                {potEscriure && rivals.map((r) => <BotoWhatsApp key={r.entryId} tournamentId={tournamentId} entryId={r.entryId} nom={r.name} />)}
+              </Card>
+            );
+          })}
+        </section>
+      )}
 
       <section className="space-y-3">
         <div>

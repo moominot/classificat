@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { tournaments } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { canManageTournament, getCurrentAccount } from '@/lib/authz';
+import { canManageTournament, getCurrentAccount, getViewer } from '@/lib/authz';
 import { buildView, getMeetup, loadMatches, plannedMatchIds } from '@/lib/meetups';
 import EmptyState from '@/components/ui/EmptyState';
 import TrobadesAdmin from './TrobadesAdmin';
@@ -24,7 +24,12 @@ export default async function TrobadesPage({ params }: { params: Promise<{ id: s
     if (!meetup || meetup.status !== 'confirmed') {
       return <EmptyState title="Cap trobada convocada" description="Quan l’organització en convoqui una, la veuràs aquí." />;
     }
-    return <TrobadesJugador tournamentId={id} view={await buildView(id, meetup)} />;
+    // Partides pendents del jugador (no només les previstes per a la trobada).
+    const viewer = await getViewer(id);
+    const pendents = viewer.entryId
+      ? (await loadMatches(id)).filter((m) => !m.played && m.players.some((p) => p.entryId === viewer.entryId))
+      : [];
+    return <TrobadesJugador tournamentId={id} view={await buildView(id, meetup)} pendents={pendents} />;
   }
   const [view, tots, previstes] = await Promise.all([
     meetup ? buildView(id, meetup) : null,
