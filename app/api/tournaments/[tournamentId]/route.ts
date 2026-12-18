@@ -84,6 +84,12 @@ export async function PATCH(req: Request, { params }: Params) {
     }
     updates.lateRegistration = body.lateRegistration;
   }
+  if (body.meetupsEnabled !== undefined) {
+    if (typeof body.meetupsEnabled !== 'boolean') {
+      return NextResponse.json({ error: 'Valor no vàlid per al mòdul de trobades' }, { status: 400 });
+    }
+    updates.meetupsEnabled = body.meetupsEnabled;
+  }
   if (body.accent !== undefined) {
     if (body.accent === null || body.accent === '') {
       updates.accent = null;

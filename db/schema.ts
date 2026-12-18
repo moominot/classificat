@@ -4,6 +4,7 @@ import type {
   AccountPreferences,
   AnswerType,
   AttendanceStatus,
+  MeetupStatus,
   GameProfileConfig,
   Outcome,
   PairingMethod,
@@ -122,6 +123,8 @@ export const tournaments = sqliteTable('tournaments', {
   askPresence:   integer('ask_presence', { mode: 'boolean' }).notNull().default(true),
   // Permet inscriure's també quan la competició és «en joc» (jugadors que s'hi incorporen entre rondes).
   lateRegistration: integer('late_registration', { mode: 'boolean' }).notNull().default(false),
+  // Mòdul opcional «Trobades» (jornades presencials): apagat, no apareix res.
+  meetupsEnabled: integer('meetups_enabled', { mode: 'boolean' }).notNull().default(false),
   // Diferència de punts que suma un bye (al Scrabble, habitualment +50).
   byeSpread:     integer('bye_spread').notNull().default(50),
   // Informació pública: si es deixa en blanc, no es mostra.
@@ -507,6 +510,8 @@ export const meetups = sqliteTable('meetups', {
   startsAt:     integer('starts_at', { mode: 'timestamp' }).notNull(),
   location:     text('location'),
   description:  text('description'),
+  // «draft» només ho veu l'admin; «confirmed» és la propera trobada que veuen els jugadors.
+  status:       text('status').$type<MeetupStatus>().notNull().default('draft'),
 }, (t) => [
   index('meetups_tournament_idx').on(t.tournamentId),
 ]);
@@ -515,9 +520,25 @@ export const meetupAttendance = sqliteTable('meetup_attendance', {
   meetupId:  text('meetup_id').notNull().references(() => meetups.id, { onDelete: 'cascade' }),
   entryId:   text('entry_id').notNull().references(() => entries.id, { onDelete: 'cascade' }),
   status:    text('status').$type<AttendanceStatus>().notNull().default('pending'),
+  // Qui ho ha marcat: el que marca l'admin preval sobre el jugador.
+  source:    text('source').$type<PresenceSource>().notNull().default('player'),
+  // La partida que jugarà (una de les previstes) i si ja ha avisat el rival.
+  matchId:   text('match_id').references(() => matches.id, { onDelete: 'set null' }),
+  rivalContacted: integer('rival_contacted', { mode: 'boolean' }).notNull().default(false),
+  deviceId:  text('device_id'),
+  accountId: text('account_id'),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
 }, (t) => [
   primaryKey({ columns: [t.meetupId, t.entryId] }),
+]);
+
+/** Partides previstes per a una trobada (aparellaments de rondes ja generades). */
+export const meetupMatches = sqliteTable('meetup_matches', {
+  meetupId: text('meetup_id').notNull().references(() => meetups.id, { onDelete: 'cascade' }),
+  matchId:  text('match_id').notNull().references(() => matches.id, { onDelete: 'cascade' }),
+}, (t) => [
+  primaryKey({ columns: [t.meetupId, t.matchId] }),
+  index('meetup_matches_match_idx').on(t.matchId),
 ]);
 
 // ══════════════════════════════════════════════════════════════════════════════

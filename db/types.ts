@@ -322,3 +322,6 @@ export interface TemplatePhase {
 // ─── Trobades ─────────────────────────────────────────────────────────────────
 
 export type AttendanceStatus = 'confirmed' | 'declined' | 'pending';
+
+/** Esborrany (només l'admin) o confirmada per l'admin (la veuen els jugadors). */
+export type MeetupStatus = 'draft' | 'confirmed';

@@ -1,3 +1,4 @@
+import { normalizePhone } from '@/lib/phone';
 import { NextResponse } from 'next/server';
 import { like, or } from 'drizzle-orm';
 import { v4 as uuid } from 'uuid';
@@ -48,6 +49,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Cal un nom' }, { status: 400 });
   }
 
+  const telefon = normalizePhone(phone);
+  if (!telefon.ok) return NextResponse.json({ error: telefon.error }, { status: 400 });
+
   const person = {
     id: uuid(),
     displayName: displayName.trim(),
@@ -56,7 +60,7 @@ export async function POST(req: Request) {
     photoUrl: null,
     club: club ?? null,
     rating: rating ?? null,
-    phone: phone ?? null,
+    phone: telefon.value,
     email: email ?? null,
     isAnonymized: false,
     createdBy: guard.account.id,

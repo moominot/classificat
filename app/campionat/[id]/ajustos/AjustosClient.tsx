@@ -56,6 +56,7 @@ export default function AjustosClient({
   adrecaCurta,
   estat,
   inscripcioEnJoc,
+  trobades,
   visibilitat,
   currentAccountId,
   pendentsCompten,
@@ -71,6 +72,7 @@ export default function AjustosClient({
   adrecaCurta: string | null;
   estat: TournamentStatus;
   inscripcioEnJoc: boolean;
+  trobades: boolean;
   infoPublica: InfoPublica;
   cartell: string | null;
   imatgeFons: string | null;
@@ -107,7 +109,7 @@ export default function AjustosClient({
 
       {seccio === 'identitat' && (
         <>
-          <General tournamentId={tournamentId} nom={nom} adrecaCurta={adrecaCurta} estat={estat} inscripcioEnJoc={inscripcioEnJoc} />
+          <General tournamentId={tournamentId} nom={nom} adrecaCurta={adrecaCurta} estat={estat} inscripcioEnJoc={inscripcioEnJoc} trobades={trobades} />
           <Informacio tournamentId={tournamentId} infoPublica={infoPublica} />
           <ColorTema tournamentId={tournamentId} inicial={colorTema} />
           <ImatgeCampionat
@@ -218,12 +220,14 @@ function General({
   adrecaCurta,
   estat,
   inscripcioEnJoc,
+  trobades,
 }: {
   tournamentId: string;
   nom: string;
   adrecaCurta: string | null;
   estat: TournamentStatus;
   inscripcioEnJoc: boolean;
+  trobades: boolean;
 }) {
   const router = useRouter();
   const [nomNou, setNomNou] = useState(nom);
@@ -232,6 +236,7 @@ function General({
   useEffect(() => setOrigen(window.location.origin), []);
   const [estatNou, setEstatNou] = useState<TournamentStatus>(estat);
   const [enJoc, setEnJoc] = useState(inscripcioEnJoc);
+  const [trobadesActives, setTrobadesActives] = useState(trobades);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [desat, setDesat] = useState(false);
@@ -243,7 +248,7 @@ function General({
     }
     setLoading(true);
     setDesat(false);
-    const err = await patchCompeticio(tournamentId, { name: nomNou.trim(), status: estatNou, shortPath: curta, lateRegistration: enJoc });
+    const err = await patchCompeticio(tournamentId, { name: nomNou.trim(), status: estatNou, shortPath: curta, lateRegistration: enJoc, meetupsEnabled: trobadesActives });
     setError(err);
     setDesat(!err);
     setLoading(false);
@@ -286,6 +291,12 @@ function General({
         hint="Per als jugadors que s'incorporen entre rondes: a l'inici veuran el formulari per inscriure's (com amb «Inscripcions obertes») i les sol·licituds s'han de validar a Jugadors. Només té efecte amb l'estat «En joc»."
         value={enJoc}
         onChange={setEnJoc}
+      />
+      <Interruptor
+        label="Trobades (mòdul opcional)"
+        hint="Per a lligues amb jornades presencials: apareix la pestanya «Trobades», on els jugadors confirmen si hi seran i contra qui juguen."
+        value={trobadesActives}
+        onChange={setTrobadesActives}
       />
       <PeuDesar loading={loading} error={error} desat={desat} onSave={desa} />
     </Grup>

@@ -1,3 +1,4 @@
+import { normalizePhone } from '@/lib/phone';
 import { NextResponse } from 'next/server';
 import { and, eq, inArray } from 'drizzle-orm';
 import { v4 as uuid } from 'uuid';
@@ -39,6 +40,9 @@ export async function POST(req: Request, { params }: Params) {
 
   const [tournament] = await db.select().from(tournaments).where(eq(tournaments.id, tournamentId));
   if (!tournament) return NextResponse.json({ error: 'Competició no trobada' }, { status: 404 });
+
+  const telefon = normalizePhone(phone);
+  if (!telefon.ok) return NextResponse.json({ error: telefon.error }, { status: 400 });
 
   if (groupId) {
     const [group] = await db
@@ -91,7 +95,7 @@ export async function POST(req: Request, { params }: Params) {
       club: club ?? null,
       rating: rating ?? null,
       barrufNumero: barrufNumero ?? null,
-      phone: phone ?? null,
+      phone: telefon.value,
       email: email ?? null,
       isAnonymized: false,
       createdBy: guard.account.id,

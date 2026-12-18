@@ -135,7 +135,7 @@ export default function JugadorForm({ tournamentId, tags, jugador, onDone }: Jug
           type="tel"
           value={phone}
           onChange={e => setPhone(e.target.value)}
-          placeholder="ex. 612 345 678"
+          placeholder="ex. +34 612 345 678"
         />
       </div>
       <TagInput

@@ -1,3 +1,4 @@
+import { normalizePhone } from '@/lib/phone';
 import { NextResponse } from 'next/server';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
@@ -86,6 +87,13 @@ export async function PATCH(req: Request, { params }: Params) {
     }
   }
 
+  let phoneNet: string | null | undefined;
+  if (body.phone !== undefined) {
+    const r = normalizePhone(body.phone);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    phoneNet = r.value;
+  }
+
   const entryUpdates: Partial<typeof entry> = {};
   if (body.rating !== undefined) entryUpdates.rating = body.rating;
   if (body.groupId !== undefined) entryUpdates.groupId = body.groupId;
@@ -94,7 +102,7 @@ export async function PATCH(req: Request, { params }: Params) {
   const personUpdates: Record<string, unknown> = {};
   if (body.displayName !== undefined) personUpdates.displayName = String(body.displayName).trim();
   if (body.club !== undefined) personUpdates.club = body.club;
-  if (body.phone !== undefined) personUpdates.phone = body.phone;
+  if (body.phone !== undefined) personUpdates.phone = phoneNet;
   if (body.email !== undefined) personUpdates.email = body.email;
   // Número del BARRUF (docs/api.md): identitat de la persona, no de la inscripció.
   if (body.barrufNumero !== undefined) personUpdates.barrufNumero = body.barrufNumero;
