@@ -5,7 +5,9 @@ import { db } from '@/db';
 import { questionDefinitions } from '@/db/schema';
 import Badge from '@/components/ui/Badge';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { canManageTournament, getCurrentAccount } from '@/lib/authz';
+import { canManageTournament, getCurrentAccount, getViewer } from '@/lib/authz';
+import { canSeePhone, getMeetup, meetupsEnabled, plannedMatchIds } from '@/lib/meetups';
+import { whatsappUrl } from '@/lib/phone';
 import { loadEntrantsWithContact, loadEntryMatches, loadEntryWordAnswers, loadLivePhaseIds, loadTags, loadVisibleRoundIds } from '@/lib/db-helpers';
 import { loadStandings } from '@/lib/standings-service';
 
@@ -28,6 +30,7 @@ export default async function JugadorDetallPage({
 
   const account = await getCurrentAccount();
   const canManage = account ? await canManageTournament(account, id) : false;
+  const viewer = await getViewer(id);
 
   const [inscrits, tots_tags, questions] = await Promise.all([
     loadEntrantsWithContact(id),
@@ -64,6 +67,21 @@ export default async function JugadorDetallPage({
 
   const myStanding = vista.standings.find((s) => s.entryId === pid);
 
+  // Contacte: només qui gestiona el campionat o un compte `user` inscrit (mateixa regla que l'API de contacte).
+  const veuTelefon = canSeePhone({
+    manages: canManage,
+    accountRole: viewer.account?.role ?? null,
+    accountHasEntry: viewer.entryId !== null,
+  });
+  const whatsapp = veuTelefon && viewer.entryId !== pid ? whatsappUrl(jugador.phone) : null;
+
+  // Partides previstes per a la propera trobada (si el mòdul és actiu i està confirmada, o qui gestiona).
+  let previstes = new Set<string>();
+  if (await meetupsEnabled(id)) {
+    const meetup = await getMeetup(id);
+    if (meetup && (meetup.status === 'confirmed' || canManage)) previstes = new Set(await plannedMatchIds(meetup.id));
+  }
+
   const etiquetaMetrica = (key: string) =>
     METRIC_LABELS[key] ?? questions.find((q) => q.key === key)?.label ?? key;
 
@@ -71,8 +89,88 @@ export default async function JugadorDetallPage({
     ? Object.entries(myStanding.metrics).filter(([key]) => key !== 'wins')
     : [];
 
+  const pendents = partides.filter((p) => !p.isBye && p.me.rank === null);
+  const historial = partides.filter((p) => p.isBye || p.me.rank !== null);
   const jugades = partides.filter((p) => !p.isBye && p.me.rank !== null);
   const millorPartida = [...jugades].sort((a, b) => (b.me.score ?? 0) - (a.me.score ?? 0))[0];
+
+  const fila = (partida: (typeof partides)[number]) => {
+              const outcome = partida.me.outcome;
+              const outcomeColor = partida.isBye
+                ? 'gray'
+                : outcome === 'win'
+                  ? 'green'
+                  : outcome === 'loss'
+                    ? 'red'
+                    : outcome === 'draw'
+                      ? 'blue'
+                      : 'gray';
+              const outcomeLabel = partida.isBye
+                ? 'Bye'
+                : outcome === 'win'
+                  ? 'V'
+                  : outcome === 'loss'
+                    ? 'D'
+                    : outcome === 'draw'
+                      ? 'E'
+                      : '—';
+
+              return (
+                <li key={partida.matchId} className={previstes.has(partida.matchId) ? 'border-l-4 border-accent' : undefined}>
+                  <div className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2 transition-colors group">
+                    <div className="w-8 h-8 rounded-lg bg-surface-2 flex items-center justify-center text-xs font-display font-bold text-ink-2 flex-shrink-0 tabular-nums">
+                      {partida.roundNumber}
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      {partida.isBye ? (
+                        <span className="text-sm text-ink-3 italic">Bye</span>
+                      ) : (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {partida.opponents.map((opponent) => (
+                            <Link
+                              key={opponent.entryId}
+                              href={`/campionat/${id}/jugadors/${opponent.entryId}`}
+                              className="text-sm font-medium text-ink-2 hover:text-accent-ink transition-colors"
+                            >
+                              {nomPerEntry.get(opponent.entryId) ?? '?'}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                      {previstes.has(partida.matchId) && (
+                        <div className="mt-1"><Badge color="blue">Prevista a la trobada</Badge></div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      {!partida.isBye && partida.me.score !== null && (
+                        <span className="tabular-nums text-sm text-ink font-semibold">
+                          {partida.me.score}
+                          {partida.opponents.length === 1 && ` – ${partida.opponents[0].score ?? '—'}`}
+                        </span>
+                      )}
+                      <Badge color={outcomeColor as 'green' | 'red' | 'blue' | 'gray'}>{outcomeLabel}</Badge>
+                    </div>
+
+                    <Link
+                      href={`/campionat/${id}/partida/${partida.matchId}`}
+                      aria-label="Veure la partida"
+                      className="flex-shrink-0"
+                    >
+                      <svg
+                        className="w-4 h-4 text-ink-3 group-hover:text-ink-3"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </Link>
+                  </div>
+                </li>
+              );
+  };
 
   return (
     <div className="space-y-5">
@@ -108,6 +206,16 @@ export default async function JugadorDetallPage({
             {/* El contacte només per a qui gestiona la competició (§14.4) */}
             {canManage && jugador.phone && <span>{jugador.phone}</span>}
           </div>
+          {whatsapp && (
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-ink-2 hover:bg-surface-2"
+            >
+              Escriu a {jugador.displayName} per WhatsApp
+            </a>
+          )}
         </div>
       </div>
 
@@ -149,92 +257,33 @@ export default async function JugadorDetallPage({
         </Card>
       )}
 
+      {pendents.length > 0 && (
+        <Card padding={false} className="overflow-hidden">
+          <div className="px-4 py-3 border-b border-border">
+            <h3 className="font-semibold text-sm text-ink">
+              Partides pendents
+              <span className="text-ink-3 font-normal ml-2">({pendents.length})</span>
+            </h3>
+          </div>
+          <ul className="divide-y divide-border">
+            {pendents.map(fila)}
+          </ul>
+        </Card>
+      )}
+
       <Card padding={false}>
         <div className="px-4 py-3 border-b border-border">
           <h3 className="font-semibold text-sm text-ink">
-            Historial de partides
-            <span className="text-ink-3 font-normal ml-2">({partides.length})</span>
+            Partides jugades
+            <span className="text-ink-3 font-normal ml-2">({historial.length})</span>
           </h3>
         </div>
 
-        {partides.length === 0 ? (
+        {historial.length === 0 ? (
           <p className="text-sm text-ink-3 text-center py-10">Cap partida jugada encara.</p>
         ) : (
           <ul className="divide-y divide-border">
-            {partides.map((partida) => {
-              const outcome = partida.me.outcome;
-              const outcomeColor = partida.isBye
-                ? 'gray'
-                : outcome === 'win'
-                  ? 'green'
-                  : outcome === 'loss'
-                    ? 'red'
-                    : outcome === 'draw'
-                      ? 'blue'
-                      : 'gray';
-              const outcomeLabel = partida.isBye
-                ? 'Bye'
-                : outcome === 'win'
-                  ? 'V'
-                  : outcome === 'loss'
-                    ? 'D'
-                    : outcome === 'draw'
-                      ? 'E'
-                      : '—';
-
-              return (
-                <li key={partida.matchId}>
-                  <div className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2 transition-colors group">
-                    <div className="w-8 h-8 rounded-lg bg-surface-2 flex items-center justify-center text-xs font-display font-bold text-ink-2 flex-shrink-0 tabular-nums">
-                      {partida.roundNumber}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      {partida.isBye ? (
-                        <span className="text-sm text-ink-3 italic">Bye</span>
-                      ) : (
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {partida.opponents.map((opponent) => (
-                            <Link
-                              key={opponent.entryId}
-                              href={`/campionat/${id}/jugadors/${opponent.entryId}`}
-                              className="text-sm font-medium text-ink-2 hover:text-accent-ink transition-colors"
-                            >
-                              {nomPerEntry.get(opponent.entryId) ?? '?'}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-3 flex-shrink-0">
-                      {!partida.isBye && partida.me.score !== null && (
-                        <span className="tabular-nums text-sm text-ink font-semibold">
-                          {partida.me.score}
-                          {partida.opponents.length === 1 && ` – ${partida.opponents[0].score ?? '—'}`}
-                        </span>
-                      )}
-                      <Badge color={outcomeColor as 'green' | 'red' | 'blue' | 'gray'}>{outcomeLabel}</Badge>
-                    </div>
-
-                    <Link
-                      href={`/campionat/${id}/partida/${partida.matchId}`}
-                      aria-label="Veure la partida"
-                      className="flex-shrink-0"
-                    >
-                      <svg
-                        className="w-4 h-4 text-ink-3 group-hover:text-ink-3"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </Link>
-                  </div>
-                </li>
-              );
-            })}
+            {historial.map(fila)}
           </ul>
         )}
       </Card>
