@@ -122,6 +122,7 @@ export default async function CampionatInici({ params }: { params: Promise<{ id:
 
       {canManage && rondaPerConfirmar !== null && (
         <ConfirmacionsRonda
+          tournamentId={id}
           roundNumber={rondaPerConfirmar}
           roundHref={`/campionat/${id}/rondes/${totesRondes.find((r) => r.number === rondaPerConfirmar)?.id ?? ''}`}
           jugadors={jugadorsActius.map((j) => ({ ...j, status: presencia.get(j.id)?.status ?? 'pending' }))}
