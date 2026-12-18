@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { tournaments } from '@/db/schema';
+import { getMeetup } from '@/lib/meetups';
 import { canManageTournament, getCurrentAccount, getViewer } from '@/lib/authz';
 import { ViewerProvider } from '@/components/ViewerContext';
 import { SetHeaderTitle } from '@/components/HeaderTitleContext';
@@ -33,6 +34,8 @@ export default async function CampionatLayout({
   const account = await getCurrentAccount();
   const canManage = account ? await canManageTournament(account, id) : false;
   const viewer = await getViewer(id);
+  // «Trobades»: l'organització sempre (si el mòdul és actiu); els jugadors només amb una trobada confirmada.
+  const veuTrobades = tournament.meetupsEnabled && (canManage || (await getMeetup(id))?.status === 'confirmed');
 
   return (
     <ViewerProvider
@@ -61,7 +64,7 @@ export default async function CampionatLayout({
       <div className="lg:flex lg:gap-6 lg:items-start">
         {canManage && <ConfigSidebar id={id} />}
         <div className="flex-1 min-w-0 space-y-5">
-          <NavTabs id={id} acabat={tournament.status === 'finished'} trobades={tournament.meetupsEnabled} />
+          <NavTabs id={id} acabat={tournament.status === 'finished'} trobades={veuTrobades} />
           {children}
           {!canManage && (
             // Sempre a mà per a qui no té compte: el manual de jugadors és públic.

@@ -27,9 +27,9 @@ export default function NavTabs({ id, acabat = false, trobades = false }: { id: 
     ? [...CONTENT_TABS.slice(0, 2), { key: 'etiquetes', label: 'Etiquetes' }, ...CONTENT_TABS.slice(2)]
     : CONTENT_TABS;
   const ambPremis = acabat || canManage ? [...base, { key: 'premis', label: 'Premis' }] : base;
-  // Mòdul opcional (Ajustos): de moment només l'organització en veu la pestanya.
+  // Mòdul opcional (Ajustos); el layout ja decideix si el qui mira l'ha de veure.
   const posRondes = ambPremis.findIndex((t) => t.key === 'rondes') + 1;
-  const contingut = trobades && canManage ? [...ambPremis.slice(0, posRondes), { key: 'trobades', label: 'Trobades' }, ...ambPremis.slice(posRondes)] : ambPremis;
+  const contingut = trobades ? [...ambPremis.slice(0, posRondes), { key: 'trobades', label: 'Trobades' }, ...ambPremis.slice(posRondes)] : ambPremis;
   const configActiva = CONFIG_LINKS.some((l) => pathname.startsWith(`/campionat/${id}/${l.key}`));
   const [calaixObert, setCalaixObert] = useState(false);
   const [projectorObert, setProjectorObert] = useState(false);
