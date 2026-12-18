@@ -174,7 +174,7 @@ export const MANUAL: Seccio[] = [
       {
         titol: 'Tot funciona al mòbil',
         text: [
-          'Pots gestionar la ronda des del telèfon. Els jugadors hi entren escanejant el **codi QR** (botó *Compartir*, a dalt) i no necessiten compte. Tenen el seu propi manual a l’adreça /manual-jugador (també des de «Com funciona?» a l’Inici): pots compartir-los l’enllaç.',
+          'Pots gestionar la ronda des del telèfon. Els jugadors hi entren escanejant el **codi QR** (botó *Compartir*, a dalt) i no necessiten compte. Tenen el seu propi manual (pestanya **Jugadors**, a dalt): és públic, a l’adreça /manual-jugador, i pots compartir-los l’enllaç.',
         ],
         media: [
           { tipus: 'img', fitxer: 'mobil-admin', alt: 'Ronda vista des del mòbil com a administrador', mobil: true },
