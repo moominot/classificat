@@ -68,7 +68,7 @@ export default function ConfirmacionsRonda({
         {compte('present')} hi són · {compte('absent')} no hi són · {compte('pending')} pendents
       </p>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-        {jugadors.map((j) => {
+        {[...jugadors].sort((a, b) => a.name.localeCompare(b.name, 'ca')).map((j) => {
           const e = estatDe(j);
           return (
             <li

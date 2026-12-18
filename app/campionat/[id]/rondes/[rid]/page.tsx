@@ -253,7 +253,8 @@ export default async function RondaPage({
           participantsPerMatch={fase?.participantsPerMatch ?? 2}
           players={inscrits
             .filter((e) => e.isActive)
-            .map((e) => ({ id: e.id, name: e.displayName, rating: e.rating ?? null, rank: rankPerEntry.get(e.id) ?? null }))}
+            .map((e) => ({ id: e.id, name: e.displayName, rating: e.rating ?? null, rank: rankPerEntry.get(e.id) ?? null }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'ca'))}
           previousAbsentIds={absencies_anteriors.map((a) => a.entryId)}
           presencia={Object.fromEntries([...presencia].map(([k, v]) => [k, v.status]))}
           pendentsCompten={presenciaPendents}
