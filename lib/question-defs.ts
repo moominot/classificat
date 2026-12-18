@@ -16,6 +16,9 @@ export interface BuiltinQuestionDef {
  * l'etiqueta/ordre/rànquing però no el tipus ni l'àmbit (vegeu AGENTS del
  * formulari de resultats).
  */
+/** Preguntes de sèrie que el director pot esborrar del campionat (són opcionals). */
+export const OPTIONAL_BUILTIN_KEYS: ReadonlySet<string> = new Set(['best_letter_word']);
+
 export const BUILTIN_QUESTIONS: BuiltinQuestionDef[] = [
   { key: 'score',       type: 'value',     scope: 'player', label: 'Resultat',      answerType: 'number', showInRanking: false, order: 1 },
   { key: 'bingos',      type: 'value',     scope: 'player', label: 'Bingos',        answerType: 'number', showInRanking: true,  order: 2 },

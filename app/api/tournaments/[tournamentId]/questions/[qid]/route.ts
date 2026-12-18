@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { questionDefinitions } from '@/db/schema';
 import type { QuestionAggregate } from '@/db/types';
 import { requireTournamentAccess } from '@/lib/authz';
+import { OPTIONAL_BUILTIN_KEYS } from '@/lib/question-defs';
 
 type Params = { params: Promise<{ tournamentId: string; qid: string }> };
 
@@ -90,7 +91,7 @@ export async function DELETE(_req: Request, { params }: Params) {
     .where(and(eq(questionDefinitions.id, qid), eq(questionDefinitions.tournamentId, tournamentId)));
   if (!question) return NextResponse.json({ error: 'Pregunta no trobada' }, { status: 404 });
 
-  if (question.isBuiltin) {
+  if (question.isBuiltin && !OPTIONAL_BUILTIN_KEYS.has(question.key)) {
     return NextResponse.json(
       { error: 'Aquesta pregunta ve del perfil de joc i no es pot esborrar' },
       { status: 409 }
