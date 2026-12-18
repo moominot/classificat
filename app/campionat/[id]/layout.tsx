@@ -61,7 +61,7 @@ export default async function CampionatLayout({
       <div className="lg:flex lg:gap-6 lg:items-start">
         {canManage && <ConfigSidebar id={id} />}
         <div className="flex-1 min-w-0 space-y-5">
-          <NavTabs id={id} acabat={tournament.status === 'finished'} />
+          <NavTabs id={id} acabat={tournament.status === 'finished'} trobades={tournament.meetupsEnabled} />
           {children}
           {!canManage && (
             // Sempre a mà per a qui no té compte: el manual de jugadors és públic.

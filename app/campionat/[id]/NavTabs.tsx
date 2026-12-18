@@ -17,7 +17,7 @@ const CONTENT_TABS = [
 ];
 
 /** «Premis»: als jugadors només amb el campionat acabat (Ajustos → Estat); qui gestiona el veu sempre, amb premiats provisionals. */
-export default function NavTabs({ id, acabat = false }: { id: string; acabat?: boolean }) {
+export default function NavTabs({ id, acabat = false, trobades = false }: { id: string; acabat?: boolean; trobades?: boolean }) {
   const pathname = usePathname();
   const canManage = useCanManage();
   // Al mòbil no hi ha panell lateral: la configuració hi és darrere d'una
@@ -26,7 +26,10 @@ export default function NavTabs({ id, acabat = false }: { id: string; acabat?: b
   const base = canManage
     ? [...CONTENT_TABS.slice(0, 2), { key: 'etiquetes', label: 'Etiquetes' }, ...CONTENT_TABS.slice(2)]
     : CONTENT_TABS;
-  const contingut = acabat || canManage ? [...base, { key: 'premis', label: 'Premis' }] : base;
+  const ambPremis = acabat || canManage ? [...base, { key: 'premis', label: 'Premis' }] : base;
+  // Mòdul opcional (Ajustos): de moment només l'organització en veu la pestanya.
+  const posRondes = ambPremis.findIndex((t) => t.key === 'rondes') + 1;
+  const contingut = trobades && canManage ? [...ambPremis.slice(0, posRondes), { key: 'trobades', label: 'Trobades' }, ...ambPremis.slice(posRondes)] : ambPremis;
   const configActiva = CONFIG_LINKS.some((l) => pathname.startsWith(`/campionat/${id}/${l.key}`));
   const [calaixObert, setCalaixObert] = useState(false);
   const [projectorObert, setProjectorObert] = useState(false);
