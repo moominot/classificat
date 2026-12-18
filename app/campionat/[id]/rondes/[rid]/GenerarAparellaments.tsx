@@ -335,7 +335,7 @@ function AutoAparellaments({
                   <span className="w-6 text-right text-xs text-ink-3 font-mono flex-shrink-0">
                     {s.seed}
                   </span>
-                  <span className="flex-1 font-medium text-ink truncate">{s.displayName}</span>
+                  <span className="flex-1 font-medium text-ink min-w-0 break-words">{s.displayName}</span>
                   <div className="flex gap-2 text-xs text-ink-3 flex-shrink-0">
                     {s.rating != null && <span>BARRUF {s.rating}</span>}
                     {!modal.isFirstRound && <span>{s.points} pts</span>}
@@ -565,7 +565,7 @@ function ManualAparellaments({
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-2 text-sm"
                   >
                     <span className="font-mono text-xs text-ink-3 w-6 flex-shrink-0">#{t.tableNumber}</span>
-                    <span className="flex-1 text-ink-2 truncate">
+                    <span className="flex-1 text-ink-2 min-w-0 break-words">
                       {t.entryIds.map(id => nomPerId.get(id) ?? '?').join(' vs ')}
                     </span>
                     <button
