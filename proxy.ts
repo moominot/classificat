@@ -23,10 +23,10 @@ const PUBLIC_API_WRITES = new Set([
   '/api/invitations',
 ]);
 
-// Identificar-se, dir si es juga la ronda següent i demanar inscriure's són
+// Identificar-se, dir si es juga la ronda següent, confirmar l'assistència a una trobada i demanar inscriure's són
 // accions de jugador sense compte: cada ruta decideix qui hi pot fer què
 // (`getViewer()`). Validar una inscripció (`registrations/<id>`) no hi entra.
-const PLAYER_ACTIONS = /^\/api\/tournaments\/[^/]+\/(presence|identify|registrations)$/;
+const PLAYER_ACTIONS = /^\/api\/tournaments\/[^/]+\/(presence|identify|registrations|meetup\/attendance)$/;
 
 const RESULT_SUBMISSION = /^\/api\/tournaments\/[^/]+\/rounds\/[^/]+\/result$/;
 
