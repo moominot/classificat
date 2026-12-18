@@ -81,7 +81,7 @@ export default function ConfirmacionsRonda({
                     : 'bg-surface border-border'
               }`}
             >
-              <span className={`flex-1 truncate ${e === 'absent' ? 'line-through text-loss' : 'text-ink'}`}>
+              <span className={`flex-1 min-w-0 break-words ${e === 'absent' ? 'line-through text-loss' : 'text-ink'}`}>
                 {j.name}
               </span>
               <button

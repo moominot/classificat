@@ -168,7 +168,7 @@ export default function GenerarAparellaments({
                   onChange={() => toggleAbsent(p.id)}
                   className="rounded accent-current text-win flex-shrink-0"
                 />
-                <span className="truncate">{p.name}</span>
+                <span className="min-w-0 break-words">{p.name}</span>
                 {presencia[p.id] === 'present' && <span className="ml-auto text-[10px] font-semibold uppercase">confirmat</span>}
                 {presencia[p.id] === 'absent' && <span className="ml-auto text-[10px] font-semibold uppercase">avisa</span>}
                 {!presencia[p.id] && <span className="ml-auto text-[10px] uppercase opacity-60">pendent</span>}
