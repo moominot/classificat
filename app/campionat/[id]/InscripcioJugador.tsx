@@ -99,6 +99,11 @@ export default function InscripcioJugador({
   }, [pendent, tournamentId, router]);
 
   const targeta = 'rounded-2xl border p-4 space-y-3';
+  const ajuda = (
+    <a href="/manual-jugador" className="inline-block text-xs text-accent-ink hover:underline">
+      Com funciona?
+    </a>
+  );
   const jo = jugadors.find((j) => j.id === entryId);
 
   if (jo) {
@@ -112,6 +117,7 @@ export default function InscripcioJugador({
             No sóc jo
           </button>
         )}
+        <div>{ajuda}</div>
         {error && <p className="text-sm text-loss">{error}</p>}
       </div>
     );
@@ -130,6 +136,7 @@ export default function InscripcioJugador({
         <button type="button" onClick={retira} disabled={loading} className="text-xs text-accent-ink hover:underline">
           Retira la sol·licitud
         </button>
+        <div>{ajuda}</div>
         {error && <p className="text-sm text-loss">{error}</p>}
       </div>
     );
@@ -204,6 +211,7 @@ export default function InscripcioJugador({
           )}
         </>
       )}
+      {ajuda}
       {error && <p className="text-sm text-loss">{error}</p>}
     </div>
   );

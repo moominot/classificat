@@ -63,6 +63,12 @@ export default async function CampionatLayout({
         <div className="flex-1 min-w-0 space-y-5">
           <NavTabs id={id} acabat={tournament.status === 'finished'} />
           {children}
+          {!canManage && (
+            // Sempre a mà per a qui no té compte: el manual de jugadors és públic.
+            <p className="pt-2 text-center text-xs text-ink-3">
+              <a href="/manual-jugador" className="hover:text-accent-ink hover:underline">Com funciona?</a>
+            </p>
+          )}
         </div>
       </div>
       </div>
