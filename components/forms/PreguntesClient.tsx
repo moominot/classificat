@@ -8,6 +8,7 @@ import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import EmptyState from '@/components/ui/EmptyState';
 import { readError } from '@/lib/http';
+import { OPTIONAL_BUILTIN_KEYS } from '@/lib/question-defs';
 
 type QType = 'value' | 'wordvalue' | 'image';
 type QScope = 'match' | 'participant';
@@ -45,6 +46,11 @@ const TYPE_BADGE: Record<QType, { label: string; className: string }> = {
   wordvalue: { label: 'Paraula + valor',  className: 'bg-accent-tint text-accent-ink' },
   image:     { label: 'Imatge',           className: 'bg-win-tint text-win' },
 };
+
+/** Pregunta bàsica que no es pot esborrar (les opcionals sí). */
+function isLocked(q: Question) {
+  return q.isBuiltin && !OPTIONAL_BUILTIN_KEYS.has(q.key);
+}
 
 function subLabel(q: Question) {
   if (q.type === 'wordvalue') return `${q.label1 ?? 'Paraula'} + ${q.label2 ?? 'Punts'}`;
@@ -185,7 +191,7 @@ export default function PreguntesClient({
   }
 
   async function handleDelete(q: Question) {
-    if (q.isBuiltin) return;
+    if (isLocked(q)) return;
     if (!confirm(`Esborrar la pregunta "${q.label}"?`)) return;
     setDeletingId(q.id);
     const res = await fetch(`/api/tournaments/${tournamentId}/questions/${q.id}`, { method: 'DELETE' });
@@ -273,7 +279,7 @@ export default function PreguntesClient({
                   </div>
                   <div className="border-t border-border px-2 py-1.5 flex gap-1">
                     <Button size="sm" variant="ghost" onClick={() => openEdit(q)}>Edita</Button>
-                    {q.isBuiltin ? (
+                    {isLocked(q) ? (
                       <span title="Pregunta bàsica: no es pot esborrar" className="inline-flex items-center gap-1.5 text-xs text-ink-3 px-3 py-1.5">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V7a4 4 0 118 0v4" />
