@@ -342,16 +342,6 @@ export default async function ClassificacioPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end text-xs">
-        <a
-          href={`/api/tournaments/${id}/export/xlsx`}
-          download
-          className={pillClass(false)}
-        >
-          Baixa el campionat (xlsx)
-        </a>
-      </div>
-
       {esAdmin && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <Link href={hrefFor({ v: null })} className={pillClass(!veureComJugador)}>Vista d&apos;administrador</Link>
@@ -510,6 +500,13 @@ export default async function ClassificacioPage({
           historyByEntry={Object.fromEntries(historial)}
         />
       )}
+
+      {/* Al final: no ocupa lloc a dalt de la classificació. */}
+      <div className="flex justify-end pt-2 text-xs">
+        <a href={`/api/tournaments/${id}/export/xlsx`} download className={pillClass(false)}>
+          Baixa el campionat (xlsx)
+        </a>
+      </div>
     </div>
   );
 }
