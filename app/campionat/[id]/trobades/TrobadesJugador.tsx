@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { useViewer } from '@/components/ViewerContext';
-import { BotoWhatsApp } from '@/components/ContacteTelefon';
+import { BotoWhatsApp, ConsentimentContacte } from '@/components/ContacteTelefon';
 import type { MatchInfo, MeetupView } from '@/lib/meetups';
 
 const REFRESC_MS = 10_000;
@@ -25,7 +25,7 @@ const JUGARA = {
 } as const;
 
 /** Vista de la trobada per al jugador (mòbil primer): respondre, triar partida i escriure al rival. */
-export default function TrobadesJugador({ tournamentId, view, pendents }: { tournamentId: string; view: MeetupView; pendents: MatchInfo[] }) {
+export default function TrobadesJugador({ tournamentId, view, pendents, contactables }: { tournamentId: string; view: MeetupView; pendents: MatchInfo[]; contactables: string[] }) {
   const router = useRouter();
   const { entryId, role } = useViewer();
   const base = `/api/tournaments/${tournamentId}/meetup`;
@@ -168,12 +168,18 @@ export default function TrobadesJugador({ tournamentId, view, pendents }: { tour
                     He avisat el rival
                   </label>
                 )}
-                {potEscriure && rivals.map((r) => <BotoWhatsApp key={r.entryId} tournamentId={tournamentId} entryId={r.entryId} nom={r.name} />)}
+                {potEscriure && rivals.map((r) =>
+                  contactables.includes(r.entryId)
+                    ? <BotoWhatsApp key={r.entryId} tournamentId={tournamentId} entryId={r.entryId} nom={r.name} />
+                    : <p key={r.entryId} className="text-xs text-ink-3">{r.name} no ha autoritzat el contacte per WhatsApp.</p>
+                )}
               </Card>
             );
           })}
         </section>
       )}
+
+      {potEscriure && <ConsentimentContacte />}
 
       <section className="space-y-3">
         <div>

@@ -142,18 +142,30 @@ async function main() {
   check('cascada', (await db.select().from(s.meetupAttendance)).length, 0);
   check('cascada partides', (await db.select().from(s.meetupMatches)).length, 0);
 
-  // ─ Telèfon
-  check('admin', L.canSeePhone({ manages: true, accountRole: 'admin', accountHasEntry: false }), true);
-  check('user inscrit', L.canSeePhone({ manages: false, accountRole: 'user', accountHasEntry: true }), true);
-  check('user no inscrit', L.canSeePhone({ manages: false, accountRole: 'user', accountHasEntry: false }), false);
-  check('convidat', L.canSeePhone({ manages: false, accountRole: null, accountHasEntry: false }), false);
-  check('convidat amb «sóc jo»', L.canSeePhone({ manages: false, accountRole: null, accountHasEntry: true }), false);
-  await db.update(s.people).set({ phone: '+34 612 345 678' }).where((await import('drizzle-orm')).eq(s.people.id, 'p0'));
-  check('telèfon normalitzat', await L.phoneOfEntry('t1', 'e0'), '+34612345678');
-  check('sense telèfon', await L.phoneOfEntry('t1', 'e1'), null);
-  check('entrada d\'altre campionat', await L.phoneOfEntry('t1', 'ex'), undefined);
-  await db.update(s.people).set({ phone: '612345678' }).where((await import('drizzle-orm')).eq(s.people.id, 'p0'));
-  check('telèfon antic sense prefix', await L.phoneOfEntry('t1', 'e0'), null);
+  // ─ Contacte: consentiment explícit
+  const c = L.canContact;
+  check('admin sempre', c({ manages: true, accountRole: 'admin', accountHasEntry: false, targetShares: false }), true);
+  check('user inscrit sense consentiment', c({ manages: false, accountRole: 'user', accountHasEntry: true, targetShares: false }), false);
+  check('user inscrit amb consentiment', c({ manages: false, accountRole: 'user', accountHasEntry: true, targetShares: true }), true);
+  check('user no inscrit encara que comparteixi', c({ manages: false, accountRole: 'user', accountHasEntry: false, targetShares: true }), false);
+  check('convidat encara que comparteixi', c({ manages: false, accountRole: null, accountHasEntry: false, targetShares: true }), false);
+  check('dispositiu «Sóc jo» encara que comparteixi', c({ manages: false, accountRole: null, accountHasEntry: true, targetShares: true }), false);
+  check('el propi', c({ manages: false, accountRole: 'user', accountHasEntry: true, targetShares: false, isSelf: true }), true);
+
+  const { eq: eqd } = await import('drizzle-orm');
+  await db.update(s.people).set({ phone: '+34 612 345 678' }).where(eqd(s.people.id, 'p0'));
+  check('telèfon normalitzat', (await L.contactOfEntry('t1', 'e0'))?.phone, '+34612345678');
+  check('per defecte no comparteix', (await L.contactOfEntry('t1', 'e0'))?.shares, false);
+  check('sense telèfon', (await L.contactOfEntry('t1', 'e1'))?.phone, null);
+  check('entrada d\'altre campionat', await L.contactOfEntry('t1', 'ex'), undefined);
+  check('contactables per defecte: ningú', [...(await L.contactableEntryIds('t1', ['e0', 'e1']))], []);
+  await db.update(s.people).set({ shareContact: true }).where(eqd(s.people.id, 'p0'));
+  await db.update(s.people).set({ shareContact: true }).where(eqd(s.people.id, 'p1')); // comparteix però sense telèfon
+  check('contactables: només amb consentiment i telèfon', [...(await L.contactableEntryIds('t1', ['e0', 'e1']))], ['e0']);
+  check('contactables buit', [...(await L.contactableEntryIds('t1', []))], []);
+  await db.update(s.people).set({ phone: '612345678' }).where(eqd(s.people.id, 'p0'));
+  check('telèfon antic sense prefix', (await L.contactOfEntry('t1', 'e0'))?.phone, null);
+  check('telèfon invàlid no és contactable', [...(await L.contactableEntryIds('t1', ['e0']))], []);
 
   if (failed) process.exit(1);
   console.log('meetups: ok');

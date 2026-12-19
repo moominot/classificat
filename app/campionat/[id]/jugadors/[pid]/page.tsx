@@ -6,9 +6,9 @@ import { questionDefinitions } from '@/db/schema';
 import Badge from '@/components/ui/Badge';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { canManageTournament, getCurrentAccount, getViewer } from '@/lib/authz';
-import { canSeePhone, getMeetup, meetupsEnabled, plannedMatchIds } from '@/lib/meetups';
+import { canContact, getMeetup, meetupsEnabled, plannedMatchIds } from '@/lib/meetups';
 import { whatsappUrl } from '@/lib/phone';
-import { BotoWhatsApp, TelefonAmagat } from '@/components/ContacteTelefon';
+import { BotoWhatsApp, ConsentimentContacte, TelefonAmagat } from '@/components/ContacteTelefon';
 import { loadEntrantsWithContact, loadEntryMatches, loadEntryWordAnswers, loadLivePhaseIds, loadTags, loadVisibleRoundIds } from '@/lib/db-helpers';
 import { loadStandings } from '@/lib/standings-service';
 
@@ -68,14 +68,19 @@ export default async function JugadorDetallPage({
 
   const myStanding = vista.standings.find((s) => s.entryId === pid);
 
-  // Contacte: només qui gestiona el campionat o un compte `user` inscrit (mateixa regla que l'API de contacte).
-  const veuTelefon = canSeePhone({
-    manages: canManage,
-    accountRole: viewer.account?.role ?? null,
-    accountHasEntry: viewer.entryId !== null,
-  });
+  // Contacte: l'organització; un altre compte `user` inscrit només si el jugador ho ha autoritzat.
   // Només es calcula SI es pot escriure; el número mai surt del servidor (es demana en prémer).
-  const potEscriure = veuTelefon && viewer.entryId !== pid && whatsappUrl(jugador.phone) !== null;
+  const esMeu = viewer.entryId === pid;
+  const potEscriure =
+    !esMeu &&
+    whatsappUrl(jugador.phone) !== null &&
+    canContact({
+      manages: canManage,
+      accountRole: viewer.account?.role ?? null,
+      accountHasEntry: viewer.entryId !== null,
+      targetShares: jugador.shareContact,
+    });
+  const veuConsentiment = esMeu && viewer.account !== null && viewer.account.role === 'user';
 
   // Partides previstes per a la propera trobada (si el mòdul és actiu i està confirmada, o qui gestiona).
   let previstes = new Set<string>();
@@ -215,6 +220,8 @@ export default async function JugadorDetallPage({
           )}
         </div>
       </div>
+
+      {veuConsentiment && <ConsentimentContacte />}
 
       {myStanding && myStanding.gamesPlayed > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

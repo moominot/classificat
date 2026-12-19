@@ -358,22 +358,46 @@ export async function buildView(tournamentId: string, meetup: MeetupRow): Promis
 // ─── Telèfon ──────────────────────────────────────────────────────────────────
 
 /**
- * Qui pot veure el telèfon d'un jugador: qui gestiona el campionat, o un
- * compte amb rol `user` inscrit en aquest campionat. Convidats i dispositius
- * amb «Sóc jo» (sense compte) no.
+ * Qui pot contactar un jugador.
+ *
+ * - Qui gestiona el campionat: sí (és qui té les dades i organitza).
+ * - Un jugador amb **compte** (rol `user`) inscrit al campionat: només si
+ *   l'altre ho ha **autoritzat** (`people.share_contact`, per defecte no).
+ * - Convidats i dispositius amb «Sóc jo» (sense compte): mai.
  */
-export function canSeePhone(opts: { manages: boolean; accountRole: string | null; accountHasEntry: boolean }): boolean {
+export function canContact(opts: {
+  manages: boolean;
+  accountRole: string | null;
+  accountHasEntry: boolean;
+  targetShares: boolean;
+  isSelf?: boolean;
+}): boolean {
   if (opts.manages) return true;
-  return opts.accountRole === 'user' && opts.accountHasEntry;
+  if (opts.accountRole !== 'user' || !opts.accountHasEntry) return false;
+  return opts.isSelf === true || opts.targetShares;
 }
 
-export async function phoneOfEntry(tournamentId: string, entryId: string): Promise<string | null | undefined> {
+export async function contactOfEntry(
+  tournamentId: string,
+  entryId: string
+): Promise<{ phone: string | null; shares: boolean } | undefined> {
   const [row] = await db
-    .select({ phone: people.phone })
+    .select({ phone: people.phone, shares: people.shareContact })
     .from(entries)
     .innerJoin(people, eq(people.id, entries.personId))
     .where(and(eq(entries.id, entryId), eq(entries.tournamentId, tournamentId)));
   if (!row) return undefined; // jugador inexistent
   const r = normalizePhone(row.phone);
-  return r.ok ? r.value : null;
+  return { phone: r.ok ? r.value : null, shares: row.shares };
+}
+
+/** Entrades d'aquest campionat que es poden contactar (han autoritzat i tenen telèfon vàlid). */
+export async function contactableEntryIds(tournamentId: string, entryIds: string[]): Promise<Set<string>> {
+  if (entryIds.length === 0) return new Set();
+  const rows = await db
+    .select({ id: entries.id, phone: people.phone })
+    .from(entries)
+    .innerJoin(people, eq(people.id, entries.personId))
+    .where(and(eq(entries.tournamentId, tournamentId), inArray(entries.id, entryIds), eq(people.shareContact, true)));
+  return new Set(rows.filter((r) => { const n = normalizePhone(r.phone); return n.ok && n.value; }).map((r) => r.id));
 }

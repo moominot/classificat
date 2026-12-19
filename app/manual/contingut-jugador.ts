@@ -129,7 +129,8 @@ export const MANUAL_JUGADOR: Seccio[] = [
       {
         titol: 'Escriure al rival',
         text: [
-          'Si tens **compte** i ets inscrit al campionat, a cada partida i a la pàgina de cada jugador hi ha un botó per escriure-li per **WhatsApp**. Sense compte no surt el botó: demana el contacte a l’organització.',
+          'Si tens **compte** i ets inscrit al campionat, pots escriure per **WhatsApp** als rivals que ho hagin **autoritzat** (veuràs el botó a la partida i a la seva pàgina). Mai veus el seu número. Sense compte no surt el botó: demana el contacte a l’organització.',
+          '**El teu contacte és privat per defecte.** Si vols que els altres et puguin escriure, desa el teu telèfon (amb prefix, p. ex. +34…) i marca **«Autoritzo…»** a *El meu contacte* (a la teva pàgina de jugador o a Trobades). Ho pots desfer quan vulguis.',
         ],
       },
     ],

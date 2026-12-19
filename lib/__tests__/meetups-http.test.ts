@@ -36,6 +36,8 @@ async function seed() {
   ]);
   // Compte «user» d'Anna (inscrita) i d'un tercer sense inscripció.
   await db.insert(s.accounts).values({ id: 'acc0', personId: 'p0', username: 'anna', passwordHash: hashPassword('pw'), role: 'user' });
+  // Bernat (e1) també té compte: pot donar consentiment per al seu contacte.
+  await db.insert(s.accounts).values({ id: 'acc1', personId: 'p1', username: 'bernat', passwordHash: hashPassword('pw'), role: 'user' });
   await db.insert(s.people).values({ id: 'pz', displayName: 'Foraster' });
   await db.insert(s.accounts).values({ id: 'accz', personId: 'pz', username: 'foraster', passwordHash: hashPassword('pw'), role: 'user' });
   void eq;
@@ -70,6 +72,7 @@ async function run(base: string) {
   const anna = new Client(base); await anna.login('anna', 'pw');
   const foraster = new Client(base); await foraster.login('foraster', 'pw');
   const guest = new Client(base);
+  const bernat = new Client(base); await bernat.login('bernat', 'pw');
   const device = new Client(base); // «Sóc jo» sense compte (Clara)
   check('identify', (await device.req('POST', '/api/tournaments/T/identify', { entryId: 'e2' })).status, 200);
 
@@ -135,8 +138,31 @@ async function run(base: string) {
   check('contacte convidat', (await guest.req('GET', C)).status, 401);
   check('contacte dispositiu', (await device.req('GET', C)).status, 401);
   check('contacte foraster', (await foraster.req('GET', C)).status, 403);
+  // Sense consentiment (per defecte) un altre jugador amb compte NO pot contactar-lo
+  const sense = await anna.req('GET', C);
+  check('contacte user sense consentiment', [sense.status, sense.json.error], [403, 'Aquest jugador no ha autoritzat que el contactin']);
+  check('contacte: el propi sí', (await bernat.req('GET', C)).json.phone, '+34612345678');
+  // Consentiment: només el titular del compte
+  check('consentiment guest', (await guest.req('PUT', '/api/account/contact', { shareContact: true })).status, 401);
+  check('consentiment dispositiu', (await device.req('PUT', '/api/account/contact', { shareContact: true })).status, 401);
+  check('GET propi guest', (await guest.req('GET', '/api/account/contact')).status, 401);
+  check('consentiment valor no vàlid', (await bernat.req('PUT', '/api/account/contact', { shareContact: 'si' })).status, 400);
+  check('consentiment buit', (await bernat.req('PUT', '/api/account/contact', {})).status, 400);
+  check('sense telèfon no es pot compartir', (await foraster.req('PUT', '/api/account/contact', { shareContact: true })).status, 400);
+  check('telèfon propi sense prefix', (await foraster.req('PUT', '/api/account/contact', { phone: '612345678' })).status, 400);
+  check('telèfon propi ok', (await foraster.req('PUT', '/api/account/contact', { phone: '+44 20 7946 0958' })).status, 200);
+  check('per defecte no comparteix', (await foraster.req('GET', '/api/account/contact')).json, { phone: '+442079460958', shareContact: false });
+  await foraster.req('PUT', '/api/account/contact', { shareContact: true });
+  await foraster.req('PUT', '/api/account/contact', { phone: null });
+  check('esborrar el telèfon desfà el consentiment', (await foraster.req('GET', '/api/account/contact')).json, { phone: null, shareContact: false });
+  check('Bernat autoritza', (await bernat.req('PUT', '/api/account/contact', { shareContact: true })).json, { ok: true, shareContact: true });
   const ok = await anna.req('GET', C);
-  check('contacte user inscrit', [ok.status, ok.json.whatsapp], [200, 'https://wa.me/34612345678']);
+  check('contacte user amb consentiment', [ok.status, ok.json.whatsapp], [200, 'https://wa.me/34612345678']);
+  check('contacte foraster (no inscrit) encara no', (await foraster.req('GET', C)).status, 403);
+  check('Bernat revoca', (await bernat.req('PUT', '/api/account/contact', { shareContact: false })).status, 200);
+  check('revocat: Anna ja no', (await anna.req('GET', C)).status, 403);
+  check('admin no depèn del consentiment', (await admin.req('GET', C)).status, 200);
+  await bernat.req('PUT', '/api/account/contact', { shareContact: true });
   check('contacte admin', (await admin.req('GET', C)).json.phone, '+34612345678');
   check('contacte entry inexistent', (await admin.req('GET', '/api/tournaments/T/entries/zzz/contact')).status, 404);
   check('contacte sense telèfon', (await admin.req('GET', '/api/tournaments/T/entries/e2/contact')).json, { phone: null, whatsapp: null });

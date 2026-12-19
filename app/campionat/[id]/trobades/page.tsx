@@ -3,7 +3,7 @@ import { db } from '@/db';
 import { tournaments } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { canManageTournament, getCurrentAccount, getViewer } from '@/lib/authz';
-import { buildView, getMeetup, loadMatches, plannedMatchIds } from '@/lib/meetups';
+import { buildView, contactableEntryIds, getMeetup, loadMatches, plannedMatchIds } from '@/lib/meetups';
 import EmptyState from '@/components/ui/EmptyState';
 import TrobadesAdmin from './TrobadesAdmin';
 import TrobadesJugador from './TrobadesJugador';
@@ -29,7 +29,12 @@ export default async function TrobadesPage({ params }: { params: Promise<{ id: s
     const pendents = viewer.entryId
       ? (await loadMatches(id)).filter((m) => !m.played && m.players.some((p) => p.entryId === viewer.entryId))
       : [];
-    return <TrobadesJugador tournamentId={id} view={await buildView(id, meetup)} pendents={pendents} />;
+    // Rivals a qui es pot escriure: només amb compte `user` inscrit i si ells ho han autoritzat.
+    const potContactar = viewer.account?.role === 'user' && viewer.entryId !== null;
+    const contactables = potContactar
+      ? [...(await contactableEntryIds(id, [...new Set(pendents.flatMap((m) => m.players.map((p) => p.entryId)))]))]
+      : [];
+    return <TrobadesJugador tournamentId={id} view={await buildView(id, meetup)} pendents={pendents} contactables={contactables} />;
   }
   const [view, tots, previstes] = await Promise.all([
     meetup ? buildView(id, meetup) : null,

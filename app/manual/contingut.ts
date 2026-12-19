@@ -198,7 +198,7 @@ export const MANUAL: Seccio[] = [
         titol: 'El telèfon dels jugadors',
         text: [
           'A *Jugadors* pots desar el **telèfon** de cada jugador amb el **prefix internacional** (p. ex. +34 612 345 678); sense prefix no es desa.',
-          'Les dades personals (telèfon, correu) estan **amagades per defecte**: no surten a cap llista ni pàgina. Tu pots veure el telèfon prement **Mostra** a la fitxa del jugador o en editar-lo; els jugadors amb **compte** inscrits al campionat només poden fer servir el botó de **WhatsApp**, sense veure el número. Els convidats i els qui només han triat el nom («Sóc jo») no veuen cap botó.',
+          'Les dades personals (telèfon, correu) estan **amagades per defecte**: no surten a cap llista ni pàgina. Tu pots veure el telèfon prement **Mostra** a la fitxa del jugador o en editar-lo; els altres jugadors amb **compte** només poden fer servir el botó de **WhatsApp**, sense veure el número, i **només si el jugador ho ha autoritzat** (cada jugador ho decideix des del seu compte, per defecte no). Els convidats i els qui només han triat el nom («Sóc jo») no veuen cap botó.',
         ],
       },
     ],

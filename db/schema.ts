@@ -46,6 +46,8 @@ export const people = sqliteTable('people', {
   barrufNumero:  integer('barruf_numero'),    // identificador al registre del BARRUF (docs/api.md)
   phone:         text('phone'),               // contacte: visibilitat restringida (§14.4)
   email:         text('email'),
+  // Consentiment explícit (per defecte NO): els altres jugadors amb compte poden escriure-li per WhatsApp.
+  shareContact:  integer('share_contact', { mode: 'boolean' }).notNull().default(false),
   isAnonymized:  integer('is_anonymized', { mode: 'boolean' }).notNull().default(false),
   createdBy:     text('created_by'),          // accounts.id — FK afegida sota, per la circularitat
   createdAt:     integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
