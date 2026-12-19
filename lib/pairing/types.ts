@@ -235,6 +235,12 @@ export interface PairingContext {
   entrants: Entrant[];
   standings: Standing[];
   previousMatches: PreviousMatch[];
+  /**
+   * Bye triat pel director: aquest jugador es queda sense partida i la resta
+   * s'aparella amb normalitat. Només té sentit amb nombre senar de jugadors,
+   * taules d'1 contra 1 i un mètode automàtic que no sigui totes contra totes.
+   */
+  forcedByeEntryId?: string | null;
   /** Font d'atzar dels sortejos, [0, 1). Per defecte `Math.random`; les proves la fixen. */
   random?: () => number;
 }

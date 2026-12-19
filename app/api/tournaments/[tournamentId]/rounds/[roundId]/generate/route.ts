@@ -57,6 +57,12 @@ export async function POST(req: Request, { params }: Params) {
     ? body.absentEntryIds.filter((x: unknown) => typeof x === 'string')
     : [];
 
+  // Bye triat pel director (només amb mètodes automàtics; el motor valida la resta).
+  const forcedByeEntryId: string | null =
+    !split && typeof body.forcedByeEntryId === 'string' && !absentEntryIds.includes(body.forcedByeEntryId)
+      ? body.forcedByeEntryId
+      : null;
+
   // Aparellament manual: les taules ja vénen fetes (CSV o creades a l'app),
   // no les decideix el motor (lib/pairing/methods/manual.ts).
   const csvRows: CsvMatchRow[] | undefined = Array.isArray(body.rows)
@@ -71,7 +77,7 @@ export async function POST(req: Request, { params }: Params) {
         .filter((r: CsvMatchRow) => Number.isInteger(r.tableNumber) && r.entryIds.length > 0)
     : undefined;
 
-  const generated = await generateRound(tournamentId, round, phase, absentEntryIds, csvRows);
+  const generated = await generateRound(tournamentId, round, phase, absentEntryIds, csvRows, forcedByeEntryId);
 
   // Anada i tornada: la tornada és l'anada amb els seients girats, així que
   // es genera alhora (i es crea, si encara no hi és) mentre no tingui
@@ -90,7 +96,7 @@ export async function POST(req: Request, { params }: Params) {
     const secondHasMatches =
       (await db.select({ id: matches.id }).from(matches).where(eq(matches.roundId, second.id)).limit(1)).length > 0;
     if (second.phaseId === phase.id && second.status !== 'closed' && !secondHasMatches) {
-      returnLeg = await generateRound(tournamentId, second, phase, absentEntryIds, undefined);
+      returnLeg = await generateRound(tournamentId, second, phase, absentEntryIds, undefined, forcedByeEntryId);
     }
   }
 
@@ -106,7 +112,8 @@ async function generateRound(
   round: typeof rounds.$inferSelect,
   phase: typeof phases.$inferSelect,
   absentEntryIds: string[],
-  csvRows: CsvMatchRow[] | undefined
+  csvRows: CsvMatchRow[] | undefined,
+  forcedByeEntryId: string | null = null
 ) {
   if (absentEntryIds.length > 0) {
     await db
@@ -162,6 +169,7 @@ async function generateRound(
     entrants,
     standings,
     previousMatches: await loadPreviousMatches(tournamentId),
+    forcedByeEntryId,
   };
 
   const result = generatePairings(ctx, csvRows);

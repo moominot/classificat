@@ -5,6 +5,7 @@ import { generateSwissFidePairings } from './methods/swiss-fide';
 import { generateRoundRobinPairings } from './methods/round-robin';
 import { generateKingOfTheHillPairings } from './methods/king-of-the-hill';
 import { generateManualPairings } from './methods/manual';
+import { withForcedBye } from './utils/forced-bye';
 
 /**
  * Motor d'aparellaments: decideix quin algorisme toca segons la fase i hi
@@ -28,7 +29,7 @@ export function generatePairings(
     };
   }
 
-  const result = dispatch(method, ctx, csvRows);
+  const result = withForcedBye(ctx, (c) => dispatch(method, c, csvRows));
   normalizeByeTableNumbers(result);
   return result;
 }
