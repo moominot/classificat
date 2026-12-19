@@ -9,6 +9,7 @@
 import { generateSwissPairings } from '../methods/swiss';
 import { generateKingOfTheHillPairings } from '../methods/king-of-the-hill';
 import { carryPhaseIdsFor } from '../carry';
+import { withForcedBye } from '../utils/forced-bye';
 import { generateRoundRobinPairings, bergerSchedule, roundRobinTotalRounds } from '../methods/round-robin';
 import { supportsTableSize, tableSizeError } from '../validation';
 import type {
@@ -414,6 +415,35 @@ console.log('\n=== Round Robin amb anada i tornada seguides ===');
   // Sense el senyal, la doble volta antiga: la ronda 2 és la 2a de Berger.
   const antiga = generateRoundRobinPairings({ ...makeCtx(makePhase('round_robin', { ...config, consecutiveLegs: undefined }), entrants, []), roundNumber: 2 });
   check('les fases antigues no canvien', antiga.matches.map((m) => m.entryIds), bergerSchedule(['P1', 'P2', 'P3', 'P4'], 2, true)!.map((m) => m.entryIds));
+}
+
+console.log('\n=== Bye triat a mà ===');
+{
+  const entrants = ['P1', 'P2', 'P3', 'P4', 'P5'].map((id) => makeEntrant(id));
+  const standings = entrants.map((e, i) => makeStanding(e.id, i + 1, 0));
+  const phase = makePhase('swiss', SWISS_CONFIG);
+  const run = (forced: string | null, previous: PreviousMatch[] = []) =>
+    withForcedBye({ ...makeCtx(phase, entrants, standings, previous), forcedByeEntryId: forced }, generateSwissPairings);
+
+  const r = run('P1');
+  const byes = r.matches.filter((m) => m.entryIds.length === 1);
+  check('el bye és per al triat', byes.map((m) => m.entryIds), [['P1']]);
+  check('ningú es queda fora', coversEveryone(r.matches, entrants.map((e) => e.id)), true);
+  check('sense avisos', r.warnings.length, 0);
+
+  check('sense triar, bye automàtic (P5)', run(null).matches.find((m) => m.entryIds.length === 1)?.entryIds, ['P5']);
+
+  const repetit = run('P2', [{ roundNumber: 1, phaseId: 'p', entryIds: ['P2'], ranks: [1] }]);
+  check('avisa si ja havia tingut bye', repetit.warnings.map((w) => w.type), ['bye_reassigned']);
+
+  const parell = withForcedBye(
+    { ...makeCtx(phase, entrants.slice(0, 4), standings), forcedByeEntryId: 'P1' },
+    generateSwissPairings
+  );
+  check('amb nombre parell s\'ignora i avisa', [parell.matches.some((m) => m.entryIds.length === 1), parell.warnings.length], [false, 1]);
+
+  const fora = run('PX');
+  check('jugador que no juga: s\'ignora i avisa', [fora.matches.filter((m) => m.entryIds.length === 1).length, fora.warnings.length], [1, 1]);
 }
 
 console.log(failed === 0 ? '\n✓ Tots els tests passen.\n' : `\n✗ ${failed} fallades.\n`);

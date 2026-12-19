@@ -208,6 +208,8 @@ export default function GenerarAparellaments({
     <AutoAparellaments
       tournamentId={tournamentId}
       roundId={roundId}
+      method={method}
+      participantsPerMatch={participantsPerMatch}
       playing={playing}
       absentIds={absentIds}
       participantsPicker={participantsPicker}
@@ -220,12 +222,16 @@ export default function GenerarAparellaments({
 function AutoAparellaments({
   tournamentId,
   roundId,
+  method,
+  participantsPerMatch,
   playing,
   absentIds,
   participantsPicker,
 }: {
   tournamentId: string;
   roundId: string;
+  method: PairingMethod;
+  participantsPerMatch: number;
   playing: Jugador[];
   absentIds: Set<string>;
   participantsPicker: React.ReactNode;
@@ -239,6 +245,12 @@ function AutoAparellaments({
   const [loadingGenerar, setLoadingGenerar] = useState(false);
   const [warnings, setWarnings] = useState<PairingWarning[]>([]);
   const [error, setError] = useState('');
+  // Bye triat a mà ('' = que el triï el sistema). Només si en toca un i el
+  // mètode deixa triar-lo; si el jugador triat deixa de jugar, es descarta.
+  const [byeTriat, setByeTriat] = useState('');
+  const potTriarBye =
+    playing.length % 2 === 1 && participantsPerMatch === 2 && method !== 'round_robin' && method !== 'manual';
+  const byeForcat = potTriarBye && playing.some((p) => p.id === byeTriat) ? byeTriat : '';
 
   async function previsualitzar() {
     setLoadingPreview(true);
@@ -266,7 +278,7 @@ function AutoAparellaments({
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ absentEntryIds: [...absentIds] }),
+        body: JSON.stringify({ absentEntryIds: [...absentIds], forcedByeEntryId: byeForcat || undefined }),
       }
     );
 
@@ -291,6 +303,32 @@ function AutoAparellaments({
           <p className="text-xs text-ink-3 -mt-3">
             {Math.floor(playing.length / 2)} partides{byes ? ' + 1 bye' : ''}
           </p>
+
+          {potTriarBye && (
+            <div className="rounded-lg border border-border px-4 py-3 space-y-1.5">
+              <label htmlFor="bye-triat" className="block text-sm font-semibold text-ink-2">
+                Qui fa bye aquesta ronda?
+              </label>
+              <select
+                id="bye-triat"
+                value={byeForcat}
+                onChange={(e) => setByeTriat(e.target.value)}
+                className="w-full sm:w-auto rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-ink"
+              >
+                <option value="">Automàtic (segons la configuració de la fase)</option>
+                {[...playing]
+                  .sort((a, b) => a.name.localeCompare(b.name, 'ca'))
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+              <p className="text-xs text-ink-3">
+                El jugador triat es queda sense partida i la resta s&apos;aparella amb normalitat.
+              </p>
+            </div>
+          )}
 
           {error && (
             <div className="rounded-lg bg-loss-tint border border-loss px-4 py-3 text-sm text-loss">
@@ -328,6 +366,12 @@ function AutoAparellaments({
                   : 'Ordenat per classificació actual'}
               </p>
             </div>
+
+            {byeForcat && (
+              <p className="px-5 py-2 text-xs text-accent-ink bg-accent-tint border-b border-border flex-shrink-0">
+                Bye triat: <strong>{playing.find((p) => p.id === byeForcat)?.name}</strong>
+              </p>
+            )}
 
             <ol className="overflow-y-auto flex-1 divide-y divide-border px-1 py-1">
               {modal.seedingOrder.map(s => (
