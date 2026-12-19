@@ -136,6 +136,26 @@ export const MANUAL_JUGADOR: Seccio[] = [
     ],
   },
   {
+    id: 'perfil',
+    titol: '7. El teu perfil',
+    intro: 'Al botó de dalt a la dreta hi ha **Perfil i preferències**.',
+    passos: [
+      {
+        titol: 'Amb compte',
+        text: [
+          'Hi veus els **teus campionats** amb la posició i les estadístiques (partides, victòries, derrotes), i pots editar les **teves dades** (nom, àlies, club, correu), el **telèfon** i si **autoritzes** que et contactin, canviar la **contrasenya** o **esborrar les teves dades**.',
+          'El teu correu i telèfon són **privats per defecte**. Si esborres les dades, els resultats es conserven però ja no s’associen a tu («Jugador anònim»).',
+        ],
+      },
+      {
+        titol: 'Sense compte (convidat)',
+        text: [
+          'Només veus, en lectura, el que aquest dispositiu ha triat a «Sóc jo». No pots editar dades personals.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'ajuda',
     titol: 'Ajuda ràpida',
     passos: [

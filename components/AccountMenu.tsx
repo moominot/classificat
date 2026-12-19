@@ -38,10 +38,30 @@ export default function AccountMenu({ displayName, role }: { displayName: string
   }
 
   if (!displayName) {
+    // Convidat: també té un lloc per al perfil del dispositiu i per entrar.
     return (
-      <Link href="/login" className="text-xs text-ink-3 hover:text-accent-ink transition-colors flex-shrink-0">
-        Entra
-      </Link>
+      <div ref={ref} className="relative flex-shrink-0">
+        <button
+          onClick={() => setOpen((o) => !o)}
+          className="w-7 h-7 rounded-full bg-surface-2 text-ink-3 flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+          aria-label="Menú de convidat"
+          aria-expanded={open}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0116 0" /></svg>
+        </button>
+        {open && (
+          <div className="absolute right-0 mt-2 w-56 bg-surface border border-border rounded-xl shadow-lg overflow-hidden z-30">
+            <nav className="py-1">
+              <Link href="/preferencies" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-sm text-ink-2 hover:bg-surface-2 transition-colors">
+                Perfil i preferències
+              </Link>
+              <Link href="/login" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-sm text-ink-2 hover:bg-surface-2 transition-colors">
+                Entra
+              </Link>
+            </nav>
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -64,7 +84,7 @@ export default function AccountMenu({ displayName, role }: { displayName: string
           </div>
           <nav className="py-1">
             <Link href="/preferencies" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-sm text-ink-2 hover:bg-surface-2 transition-colors">
-              Preferències
+              Perfil i preferències
             </Link>
             {role === 'superadmin' && (
               <Link href="/usuaris" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-sm text-ink-2 hover:bg-surface-2 transition-colors">
