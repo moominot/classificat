@@ -5,6 +5,7 @@
  *   DATA_DIR=/tmp/x SUPERADMIN_PASSWORD=x npx next dev -p 3111 &
  *   BASE=http://localhost:3111 npx tsx lib/__tests__/meetups-http.test.ts
  */
+export {};
 let failed = 0;
 function check(name: string, got: unknown, want: unknown) {
   if (JSON.stringify(got) !== JSON.stringify(want)) {

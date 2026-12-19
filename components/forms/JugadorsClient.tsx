@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
@@ -137,6 +137,14 @@ export default function JugadorsClient({
 }
 
 /** Camp sempre visible a sobre del llistat: afegeix un jugador sense canviar de pantalla. */
+interface PersonaRegistre {
+  id: string;
+  displayName: string;
+  club: string | null;
+  hasAccount: boolean;
+  enrolled: boolean;
+}
+
 function AfegeixRapid({ tournamentId }: { tournamentId: string }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -147,6 +155,41 @@ function AfegeixRapid({ tournamentId }: { tournamentId: string }) {
   const [rating, setRating] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [vinculat, setVinculat] = useState<BarrufResultat['vinculat']>(null);
+  // Persones ja al registre (usuaris amb compte inclosos): s'afegeixen tal qual, sense duplicar-les.
+  const [registre, setRegistre] = useState<PersonaRegistre[]>([]);
+
+  useEffect(() => {
+    const q = nom.trim();
+    if (q.length < 2 || barrufNumero != null) { setRegistre([]); return; }
+    const ctrl = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/people?q=${encodeURIComponent(q)}&tournamentId=${tournamentId}`, { signal: ctrl.signal });
+        if (res.ok) setRegistre(await res.json());
+      } catch { /* cerca cancel·lada */ }
+    }, 250);
+    return () => { clearTimeout(t); ctrl.abort(); };
+  }, [nom, barrufNumero, tournamentId]);
+
+  async function afegeixPersona(personId: string) {
+    setLoading(true);
+    setError('');
+    const res = await fetch(`/api/tournaments/${tournamentId}/entries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ personId }),
+    });
+    if (res.ok) {
+      setNom('');
+      setRegistre([]);
+      router.refresh();
+      inputRef.current?.focus();
+    } else {
+      setError(await readError(res, 'Error en afegir el jugador'));
+    }
+    setLoading(false);
+  }
 
   function handleNomChange(v: string) {
     setNom(v);
@@ -155,10 +198,12 @@ function AfegeixRapid({ tournamentId }: { tournamentId: string }) {
       setBarrufNom(null);
       setClub(null);
       setRating(null);
+      setVinculat(null);
     }
   }
 
   function handlePick(b: BarrufResultat) {
+    setVinculat(b.vinculat ?? null);
     setNom(b.nom);
     setBarrufNumero(b.numero);
     setBarrufNom(b.nom);
@@ -181,6 +226,7 @@ function AfegeixRapid({ tournamentId }: { tournamentId: string }) {
       setBarrufNom(null);
       setClub(null);
       setRating(null);
+      setVinculat(null);
       router.refresh();
       inputRef.current?.focus();
     } else {
@@ -217,6 +263,32 @@ function AfegeixRapid({ tournamentId }: { tournamentId: string }) {
           >
             ✕
           </button>
+        </div>
+      )}
+      {vinculat && (
+        <p className="text-xs text-ink-3">
+          Aquest jugador BARRUF ja és <strong>{vinculat.nom}</strong>{vinculat.teCompte ? ' (usuari amb compte)' : ''}: s'inscriurà aquesta persona, no se'n crearà una de nova.
+        </p>
+      )}
+      {registre.length > 0 && (
+        <div className="space-y-1 pt-1">
+          <p className="text-xs font-medium text-ink-3">Ja al registre (usuaris i jugadors d'altres campionats)</p>
+          <ul className="rounded-xl border border-border divide-y divide-border">
+            {registre.map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                <span className="text-sm text-ink">
+                  {r.displayName}
+                  {r.club && <span className="text-ink-3"> · {r.club}</span>}
+                  {r.hasAccount && <span className="ml-2"><Badge color="blue">Amb compte</Badge></span>}
+                </span>
+                {r.enrolled ? (
+                  <span className="text-xs text-ink-3 shrink-0">Ja inscrit</span>
+                ) : (
+                  <Button size="sm" variant="secondary" disabled={loading} onClick={() => afegeixPersona(r.id)}>Afegeix</Button>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {error && <p className="text-xs text-loss">{error}</p>}

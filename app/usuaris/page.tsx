@@ -16,6 +16,8 @@ export default async function UsuarisPage() {
   const comptes = await db
     .select({
       id: accounts.id,
+      personId: accounts.personId,
+      barrufNumero: people.barrufNumero,
       username: accounts.username,
       displayName: people.displayName,
       role: accounts.role,

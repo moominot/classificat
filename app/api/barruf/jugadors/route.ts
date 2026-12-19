@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { inscripcionsObertes as inscripcionsObertesTorneig } from '@/lib/registrations';
 import { db } from '@/db';
-import { tournaments } from '@/db/schema';
-import { requireRole } from '@/lib/authz';
+import { accounts, people, tournaments } from '@/db/schema';
+import { getCurrentAccount, requireRole } from '@/lib/authz';
 import { getBarrufConfig } from '@/lib/settings';
 import { loadRegistre, type BarrufJugador } from '@/lib/barruf-registre';
 
@@ -47,14 +47,32 @@ export async function GET(req: Request) {
     return j.alies?.some((a) => a.toLowerCase().includes(query)) ?? false;
   });
 
+  const trobats = matches.slice(0, 20);
+
+  // Per als administradors: a qui (i si té compte) està vinculat cada jugador BARRUF.
+  // El formulari públic d'inscripció no ho veu.
+  const account = await getCurrentAccount();
+  const vinculats = new Map<number, { nom: string; teCompte: boolean }>();
+  if (account && account.role !== 'user' && trobats.length > 0) {
+    const rows = await db
+      .select({ numero: people.barrufNumero, nom: people.displayName, accountId: accounts.id })
+      .from(people)
+      .leftJoin(accounts, eq(accounts.personId, people.id))
+      .where(inArray(people.barrufNumero, trobats.map((j) => j.numero)));
+    for (const r of rows) {
+      if (r.numero !== null) vinculats.set(r.numero, { nom: r.nom, teCompte: r.accountId !== null });
+    }
+  }
+
   return NextResponse.json(
-    matches.slice(0, 20).map((j) => ({
+    trobats.map((j) => ({
       numero: j.numero,
       nom: j.nom,
       club: j.club,
       barruf: j.barruf,
       categoria: j.categoria,
       estat: j.estat,
+      vinculat: vinculats.get(j.numero) ?? null,
     }))
   );
 }

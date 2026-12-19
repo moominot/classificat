@@ -71,14 +71,22 @@ export async function POST(req: Request, { params }: Params) {
 
   let person;
 
-  if (personId) {
-    [person] = await db.select().from(people).where(eq(people.id, personId));
+  // Un jugador del BARRUF ja vinculat a una persona (p. ex. un usuari amb compte) és aquella persona:
+  // es reutilitza en lloc de crear-ne un duplicat.
+  let personIdEfectiu: string | undefined = personId;
+  if (!personIdEfectiu && Number.isInteger(barrufNumero)) {
+    const [vinculada] = await db.select({ id: people.id }).from(people).where(eq(people.barrufNumero, barrufNumero));
+    if (vinculada) personIdEfectiu = vinculada.id;
+  }
+
+  if (personIdEfectiu) {
+    [person] = await db.select().from(people).where(eq(people.id, personIdEfectiu));
     if (!person) return NextResponse.json({ error: 'Persona no trobada' }, { status: 404 });
 
     const [already] = await db
       .select({ id: entries.id })
       .from(entries)
-      .where(and(eq(entries.tournamentId, tournamentId), eq(entries.personId, personId)));
+      .where(and(eq(entries.tournamentId, tournamentId), eq(entries.personId, personIdEfectiu)));
     if (already) {
       return NextResponse.json({ error: 'Aquesta persona ja està inscrita' }, { status: 409 });
     }

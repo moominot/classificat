@@ -71,6 +71,8 @@ export const MANUAL: Seccio[] = [
         titol: '2. Afegeix els jugadors',
         text: [
           'A **Jugadors**, escriu el nom i prem **+ Afegeix**. També pots **importar un CSV**.',
+          'Si el jugador ja té **compte** (o ja ha jugat en un altre campionat), en escriure el nom surt a «Ja al registre»: prem **Afegeix** allà i s’inscriu la mateixa persona, sense duplicar-la. Així l’usuari veu les seves partides i les trobades.',
+          'Per **vincular un usuari amb un jugador del BARRUF**: el superadmin ho fa a *Usuaris* (**Vincula**) i, en editar un jugador, també es pot triar el jugador BARRUF. Un número BARRUF només pot ser d’una persona, i si dones d’alta un jugador BARRUF ja vinculat, s’inscriu aquella persona.',
           'Si obres les **inscripcions** (a *Ajustos*), els jugadors es poden apuntar ells mateixos des del mòbil i tu només has d’**acceptar** les sol·licituds a l’Inici.',
         ],
         media: [{ tipus: 'img', fitxer: 'jugadors', alt: 'Llista de jugadors' }],

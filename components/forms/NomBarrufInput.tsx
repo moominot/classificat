@@ -10,6 +10,8 @@ export interface BarrufResultat {
   barruf: number | null;
   categoria: string | null;
   estat: string;
+  /** Només per a administradors: la persona del registre a què ja està vinculat (i si té compte). */
+  vinculat?: { nom: string; teCompte: boolean } | null;
 }
 
 interface Props {
@@ -23,6 +25,8 @@ interface Props {
   onKeyDownEnter?: () => void;
   /** Per al formulari d'inscripció del jugador: la cerca només és pública amb les inscripcions obertes. */
   tournamentId?: string;
+  /** Si és cert, els jugadors BARRUF ja vinculats a una persona no es poden triar. */
+  bloquejaVinculats?: boolean;
 }
 
 /**
@@ -32,7 +36,7 @@ interface Props {
  * s'agafa tal qual com a nom nou.
  */
 const NomBarrufInput = forwardRef<HTMLInputElement, Props>(function NomBarrufInput(
-  { value, onChange, onPick, label, placeholder, autoFocus, disabled, onKeyDownEnter, tournamentId },
+  { value, onChange, onPick, label, placeholder, autoFocus, disabled, onKeyDownEnter, tournamentId, bloquejaVinculats },
   ref
 ) {
   const [resultats, setResultats] = useState<BarrufResultat[]>([]);
@@ -113,13 +117,19 @@ const NomBarrufInput = forwardRef<HTMLInputElement, Props>(function NomBarrufInp
                   <button
                     type="button"
                     onMouseDown={e => e.preventDefault()}
+                    disabled={bloquejaVinculats && !!r.vinculat}
                     onClick={() => handlePick(r)}
-                    className="w-full text-left px-3 py-2 hover:bg-surface-2 cursor-pointer"
+                    className="w-full text-left px-3 py-2 hover:bg-surface-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <div className="text-sm font-medium text-ink">{r.nom}</div>
                     <div className="text-xs text-ink-3">
                       #{r.numero}{r.club ? ` · ${r.club}` : ''}{r.barruf != null ? ` · BARRUF ${r.barruf}` : ''}
                     </div>
+                    {r.vinculat && (
+                      <div className="text-xs text-accent-ink">
+                        Vinculat a {r.vinculat.nom}{r.vinculat.teCompte ? ' (amb compte)' : ''}
+                      </div>
+                    )}
                   </button>
                 </li>
               ))}
