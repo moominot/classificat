@@ -116,6 +116,14 @@ async function run(base: string) {
   check('la nova té el número', (await admin.req('GET', '/api/people?q=Dora')).json[0].barrufNumero, 4242);
   check('compte sense nom ni persona', (await admin.req('POST', A, { username: 'e', password: 'secret1' })).status, 400);
 
+  // Editar un jugador: el número BARRUF no es pot repetir
+  const entA = add.json.id;
+  check('editar: BARRUF d\'una altra persona', (await admin.req('PATCH', `/api/tournaments/T/entries/${entA}`, { barrufNumero: 777 })).status, 409);
+  check('editar: BARRUF no vàlid', (await admin.req('PATCH', `/api/tournaments/T/entries/${entA}`, { barrufNumero: 'x' })).status, 400);
+  check('editar: BARRUF lliure', (await admin.req('PATCH', `/api/tournaments/T/entries/${entA}`, { barrufNumero: 31337 })).status, 200);
+  check('editar: el mateix número de la mateixa persona', (await admin.req('PATCH', `/api/tournaments/T/entries/${entA}`, { barrufNumero: 31337 })).status, 200);
+  check('editar: desvincular', (await admin.req('PATCH', `/api/tournaments/T/entries/${entA}`, { barrufNumero: null })).status, 200);
+
   // Vincle BARRUF
   const P = '/api/people/pa';
   check('vincle guest', (await guest.req('PATCH', P, { barrufNumero: 123 })).status, 401);

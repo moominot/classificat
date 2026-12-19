@@ -170,6 +170,27 @@ export const MANUAL: Seccio[] = [
     ],
   },
   {
+    id: 'registre',
+    titol: 'Registre de persones i duplicats',
+    intro: 'Cada jugador és una **persona** única que pot participar en molts campionats. Si en queda duplicat, es perd l’historial i el vincle amb el BARRUF.',
+    passos: [
+      {
+        titol: 'Evita els duplicats en afegir',
+        text: [
+          'En afegir un jugador, un compte o acceptar una sol·licitud, l’aplicació et suggereix **«Ja al registre»**: tria la persona existent en lloc de crear-ne una de nova. Un jugador del **BARRUF** ja vinculat sempre és aquella persona.',
+          'En **importar un CSV**, cada fila amb un nom que ja és al registre porta un selector: *persona nova* o *és X*. Mai es fusiona sol.',
+        ],
+      },
+      {
+        titol: 'Fusiona els duplicats',
+        text: [
+          'Al menú del compte, **Registre de persones**: surten els possibles duplicats (mateix BARRUF o mateix nom). Tria qui s’**elimina** i qui es **conserva**: veuràs què s’arrossega (competicions, partides, compte) i què hereta. Els **resultats no es toquen**.',
+          'No es pot fusionar si les dues persones tenen compte, són al mateix campionat o tenen números BARRUF diferents. Cada fusió queda a l’**historial** i es pot **desfer**.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'trobades',
     titol: 'Trobades (opcional)',
     intro: 'Per a lligues amb jornades presencials (p. ex. «quedem els dimecres»): els jugadors diuen si hi seran i quina partida jugaran, i tu veus qui hi haurà i què es jugarà de debò.',

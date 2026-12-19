@@ -1,6 +1,6 @@
 import { normalizePhone } from '@/lib/phone';
 import { NextResponse } from 'next/server';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import { db } from '@/db';
 import { entries, entryTags, groups, matchParticipants, people, tags, teams } from '@/db/schema';
 import { requireTournamentAccess } from '@/lib/authz';
@@ -92,6 +92,20 @@ export async function PATCH(req: Request, { params }: Params) {
     const r = normalizePhone(body.phone);
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
     phoneNet = r.value;
+  }
+
+  // Un número BARRUF identifica una sola persona: si ja és d'una altra, no es pot repetir (cal fusionar-les).
+  if (body.barrufNumero !== undefined && body.barrufNumero !== null) {
+    if (!Number.isInteger(body.barrufNumero) || body.barrufNumero < 1) {
+      return NextResponse.json({ error: 'Número BARRUF no vàlid' }, { status: 400 });
+    }
+    const [altra] = await db
+      .select({ name: people.displayName })
+      .from(people)
+      .where(and(eq(people.barrufNumero, body.barrufNumero), ne(people.id, entry.personId)));
+    if (altra) {
+      return NextResponse.json({ error: `Aquest número BARRUF ja és de «${altra.name}»: fusiona'ls al Registre de persones` }, { status: 409 });
+    }
   }
 
   const entryUpdates: Partial<typeof entry> = {};
