@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { useViewer } from '@/components/ViewerContext';
+import { BotoWhatsApp } from '@/components/ContacteTelefon';
 import type { MatchInfo, MeetupView } from '@/lib/meetups';
 
 const REFRESC_MS = 10_000;
@@ -192,30 +193,6 @@ export default function TrobadesJugador({ tournamentId, view, pendents }: { tour
           ))}
         </Card>
       </section>
-    </div>
-  );
-}
-
-/** El telèfon es demana en prémer: no viatja amb la resta de dades de la trobada. */
-function BotoWhatsApp({ tournamentId, entryId, nom }: { tournamentId: string; entryId: string; nom: string }) {
-  const [msg, setMsg] = useState('');
-  const [ocupat, setOcupat] = useState(false);
-
-  async function obre() {
-    setOcupat(true);
-    setMsg('');
-    const res = await fetch(`/api/tournaments/${tournamentId}/entries/${entryId}/contact`, { cache: 'no-store' });
-    const dades = await res.json().catch(() => null);
-    setOcupat(false);
-    if (!res.ok) return setMsg(dades?.error ?? 'No s’ha pogut obtenir el contacte');
-    if (!dades.whatsapp) return setMsg(`${nom} no té telèfon.`);
-    window.open(dades.whatsapp, '_blank', 'noopener');
-  }
-
-  return (
-    <div>
-      <Button size="sm" variant="secondary" loading={ocupat} onClick={obre}>Escriu a {nom} per WhatsApp</Button>
-      {msg && <p role="alert" className="mt-1 text-xs text-ink-3">{msg}</p>}
     </div>
   );
 }

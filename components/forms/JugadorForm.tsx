@@ -14,7 +14,7 @@ interface Jugador {
   name: string;
   rating: number | null;
   tagIds: string[];
-  phone: string | null;
+  hasPhone: boolean;
   club: string | null;
   barrufNumero?: number | null;
   isActive: boolean;
@@ -34,7 +34,11 @@ export default function JugadorForm({ tournamentId, tags, jugador, onDone }: Jug
   const [tagsSeleccionades, setTagsSeleccionades] = useState<Tag[]>(
     tags.filter((t) => jugador?.tagIds.includes(t.id))
   );
-  const [phone, setPhone] = useState(jugador?.phone ?? '');
+  // El telèfon desat no viatja amb la pàgina: en editar, queda amagat fins que es demana amb «Mostra».
+  const [phone, setPhone] = useState('');
+  const [phoneVist, setPhoneVist] = useState(!jugador?.hasPhone);
+  const [phoneCarregant, setPhoneCarregant] = useState(false);
+  const [phoneTocat, setPhoneTocat] = useState(false);
   const [club, setClub] = useState(jugador?.club ?? '');
   const [barrufNumero, setBarrufNumero] = useState<number | null>(jugador?.barrufNumero ?? null);
   const [barrufNom, setBarrufNom] = useState<string | null>(null);
@@ -59,7 +63,8 @@ export default function JugadorForm({ tournamentId, tags, jugador, onDone }: Jug
         displayName: nom.trim(),
         rating: rating ? parseInt(rating) : null,
         tagIds: tagsSeleccionades.map((t) => t.id),
-        phone: phone.trim() || null,
+        // En editar, si no s'ha mostrat ni tocat, no s'envia (queda com està).
+        ...(!jugador || phoneTocat ? { phone: phone.trim() || null } : {}),
         club: club.trim() || null,
         barrufNumero,
       }),
@@ -130,13 +135,34 @@ export default function JugadorForm({ tournamentId, tags, jugador, onDone }: Jug
           onChange={e => setClub(e.target.value)}
           placeholder="ex. Club Escrabble BCN"
         />
-        <Input
-          label="Telèfon (opcional)"
-          type="tel"
-          value={phone}
-          onChange={e => setPhone(e.target.value)}
-          placeholder="ex. +34 612 345 678"
-        />
+        {phoneVist ? (
+          <Input
+            label="Telèfon (opcional)"
+            type="tel"
+            value={phone}
+            onChange={e => { setPhone(e.target.value); setPhoneTocat(true); }}
+            placeholder="ex. +34 612 345 678"
+          />
+        ) : (
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-ink-2">Telèfon</span>
+            <Button
+              type="button"
+              variant="secondary"
+              loading={phoneCarregant}
+              onClick={async () => {
+                setPhoneCarregant(true);
+                const r = await fetch(`/api/tournaments/${tournamentId}/entries/${jugador!.id}/contact`, { cache: 'no-store' });
+                const d = await r.json().catch(() => null);
+                setPhoneCarregant(false);
+                if (r.ok) { setPhone(d.phone ?? ''); setPhoneVist(true); }
+                else setError(d?.error ?? 'No s’ha pogut obtenir el telèfon');
+              }}
+            >
+              Desat (amagat): mostra
+            </Button>
+          </div>
+        )}
       </div>
       <TagInput
         tournamentId={tournamentId}

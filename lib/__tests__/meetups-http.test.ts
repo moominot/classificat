@@ -58,6 +58,10 @@ class Client {
     }
     return { status: res.status, json: (await res.json().catch(() => null)) as any };
   }
+  async html(path: string) {
+    const res = await fetch(this.base + path, { headers: { Cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ') } });
+    return { status: res.status, text: await res.text() };
+  }
   login(username: string, password: string) { return this.req('POST', '/api/auth/login', { username, password }); }
 }
 
@@ -137,9 +141,22 @@ async function run(base: string) {
   check('contacte entry inexistent', (await admin.req('GET', '/api/tournaments/T/entries/zzz/contact')).status, 404);
   check('contacte sense telèfon', (await admin.req('GET', '/api/tournaments/T/entries/e2/contact')).json, { phone: null, whatsapp: null });
 
+  // Dades personals amagades per defecte: el número no és mai a l'HTML de les pàgines
+  const filtra = (t: string) => /612\s?345\s?678|612345678|34612345678/.test(t);
+  for (const [qui, c] of [['admin', admin], ['user', anna], ['convidat', guest], ['dispositiu', device]] as const) {
+    for (const pag of ['/campionat/T/jugadors', '/campionat/T/jugadors/e1', '/campionat/T/trobades']) {
+      const r = await c.html(pag);
+      check(`HTML sense telèfon (${qui} ${pag})`, [r.status < 500, filtra(r.text)], [true, false]);
+    }
+  }
+  const ed = await admin.req('PATCH', '/api/tournaments/T/entries/e1', { email: 'x@y.cat' });
+  check('PATCH no retorna telèfon ni correu', [ed.json.phone, ed.json.email], [undefined, undefined]);
+  check('contacte sense memòria cau', (await fetch(base + '/api/tournaments/T/entries/e1/contact', { headers: { Cookie: [...admin.cookies].map(([k, v]) => `${k}=${v}`).join('; ') } })).headers.get('cache-control'), 'no-store');
+
   // Telèfon invàlid a la gestió de jugadors
   check('telèfon sense prefix', (await admin.req('PATCH', '/api/tournaments/T/entries/e1', { phone: '612345678' })).status, 400);
-  check('telèfon amb prefix', (await admin.req('PATCH', '/api/tournaments/T/entries/e1', { phone: '+34 611 000 000' })).json.phone, '+34611000000');
+  check('telèfon amb prefix', (await admin.req('PATCH', '/api/tournaments/T/entries/e1', { phone: '+34 611 000 000' })).status, 200);
+  check('telèfon desat normalitzat', (await admin.req('GET', '/api/tournaments/T/entries/e1/contact')).json.phone, '+34611000000');
 
   // Esborrar
   check('DELETE admin', (await admin.req('DELETE', M)).status, 200);

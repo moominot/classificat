@@ -124,7 +124,10 @@ export async function PATCH(req: Request, { params }: Params) {
     }
   }
 
-  return NextResponse.json({ ...entry, ...entryUpdates, ...personUpdates, ...(body.teamId !== undefined ? { teamId: body.teamId || null } : {}) });
+  // Les dades de contacte no s'ensenyen a la resposta (només es llegeixen amb l'API de contacte).
+  const { phone: _phone, email: _email, ...personVisible } = personUpdates as Record<string, unknown>;
+  void _phone; void _email;
+  return NextResponse.json({ ...entry, ...entryUpdates, ...personVisible, ...(body.teamId !== undefined ? { teamId: body.teamId || null } : {}) });
 }
 
 /**

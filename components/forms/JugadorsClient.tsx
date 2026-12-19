@@ -19,7 +19,7 @@ interface Jugador {
   name: string;
   rating: number | null;
   tagIds: string[];
-  phone: string | null;
+  hasPhone: boolean;
   club: string | null;
   barrufNumero: number | null;
   isActive: boolean;
@@ -404,7 +404,6 @@ function JugadorRow({
               </span>
             ))}
             {j.club && <span>{j.club}</span>}
-            {j.phone && <span>{j.phone}</span>}
           </div>
           {delError && <p className="text-xs text-loss mt-1">{delError}</p>}
         </div>

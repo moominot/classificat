@@ -27,5 +27,5 @@ export async function GET(_req: Request, { params }: Params) {
 
   const phone = await phoneOfEntry(tournamentId, entryId);
   if (phone === undefined) return NextResponse.json({ error: 'Jugador no trobat' }, { status: 404 });
-  return NextResponse.json({ phone, whatsapp: whatsappUrl(phone) });
+  return NextResponse.json({ phone, whatsapp: whatsappUrl(phone) }, { headers: { 'Cache-Control': 'no-store' } });
 }

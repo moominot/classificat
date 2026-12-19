@@ -8,6 +8,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { canManageTournament, getCurrentAccount, getViewer } from '@/lib/authz';
 import { canSeePhone, getMeetup, meetupsEnabled, plannedMatchIds } from '@/lib/meetups';
 import { whatsappUrl } from '@/lib/phone';
+import { BotoWhatsApp, TelefonAmagat } from '@/components/ContacteTelefon';
 import { loadEntrantsWithContact, loadEntryMatches, loadEntryWordAnswers, loadLivePhaseIds, loadTags, loadVisibleRoundIds } from '@/lib/db-helpers';
 import { loadStandings } from '@/lib/standings-service';
 
@@ -73,7 +74,8 @@ export default async function JugadorDetallPage({
     accountRole: viewer.account?.role ?? null,
     accountHasEntry: viewer.entryId !== null,
   });
-  const whatsapp = veuTelefon && viewer.entryId !== pid ? whatsappUrl(jugador.phone) : null;
+  // Només es calcula SI es pot escriure; el número mai surt del servidor (es demana en prémer).
+  const potEscriure = veuTelefon && viewer.entryId !== pid && whatsappUrl(jugador.phone) !== null;
 
   // Partides previstes per a la propera trobada (si el mòdul és actiu i està confirmada, o qui gestiona).
   let previstes = new Set<string>();
@@ -204,17 +206,12 @@ export default async function JugadorDetallPage({
             )}
             {jugador.club && <span>{jugador.club}</span>}
             {/* El contacte només per a qui gestiona la competició (§14.4) */}
-            {canManage && jugador.phone && <span>{jugador.phone}</span>}
+            {canManage && jugador.phone && <TelefonAmagat tournamentId={id} entryId={pid} />}
           </div>
-          {whatsapp && (
-            <a
-              href={whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-ink-2 hover:bg-surface-2"
-            >
-              Escriu a {jugador.displayName} per WhatsApp
-            </a>
+          {potEscriure && (
+            <div className="mt-3">
+              <BotoWhatsApp tournamentId={id} entryId={pid} nom={jugador.displayName} />
+            </div>
           )}
         </div>
       </div>

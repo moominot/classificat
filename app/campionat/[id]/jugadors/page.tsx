@@ -33,7 +33,8 @@ export default async function JugadorsPage({ params }: { params: Promise<{ id: s
             // El contacte no surt del servidor si qui mira no gestiona la
             // competició (docs/pla-rols.md §14.4).
             club: canManage ? entrant.club : null,
-            phone: canManage ? entrant.phone : null,
+            // Només si en té; el número no surt del servidor (es demana amb «Mostra»).
+            hasPhone: canManage && !!entrant.phone,
             isActive: entrant.isActive,
           }))
           .sort((a, b) => a.name.localeCompare(b.name))}
