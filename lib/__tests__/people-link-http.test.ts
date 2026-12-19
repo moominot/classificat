@@ -77,6 +77,19 @@ async function run(base: string) {
   check('nom nou amb BARRUF lliure crea persona', (await admin.req('POST', E, { displayName: 'Nou Jugador', barrufNumero: 999 })).status, 201);
   check('sense BARRUF crea persona', (await admin.req('POST', E, { displayName: 'Altre Nou' })).status, 201);
 
+  // Coincidències exactes per a la importació (suggeriment, mai fusió)
+  const MT = '/api/people/match';
+  check('match guest', (await guest.req('POST', MT, { names: ['x'] })).status, 401);
+  check('match user', (await anna.req('POST', MT, { names: ['x'] })).status, 403);
+  check('match cos no vàlid', (await admin.req('POST', MT, { names: 'x' })).status, 400);
+  check('match noms no text', (await admin.req('POST', MT, { names: [1] })).status, 400);
+  check('match massa noms', (await admin.req('POST', MT, { names: Array(1001).fill('a') })).status, 400);
+  const mm = await admin.req('POST', MT, { names: ['anna usuaria', 'ANNA  USUÀRIA', 'Ningú Desconegut', ''], tournamentId: 'T' });
+  check('match sense accents ni majúscules', Object.keys(mm.json.matches).sort(), ['ANNA  USUÀRIA', 'anna usuaria']);
+  check('match dades', [mm.json.matches['anna usuaria'][0].id, mm.json.matches['anna usuaria'][0].hasAccount, mm.json.matches['anna usuaria'][0].enrolled], ['pa', true, true]);
+  check('match sense dades de contacte', JSON.stringify(mm.json).match(/phone|email|username/), null);
+  check('match buit', (await admin.req('POST', MT, { names: [] })).json, { matches: {} });
+
   // Sol·licitud anònima escrita a mà: l'admin pot dir que és una persona del registre (cap duplicat)
   const sol = await guest.req('POST', '/api/tournaments/T3/registrations', { displayName: 'Berta R.' });
   check('sol·licitud anònima', sol.status, 201);

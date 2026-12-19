@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import { readError } from '@/lib/http';
+
+interface Coincidencia { id: string; displayName: string; club: string | null; hasAccount: boolean; enrolled: boolean }
 
 interface FilaCSV {
   nom: string;
@@ -56,6 +58,26 @@ export default function ImportarJugadors({ tournamentId }: { tournamentId: strin
   const [resultat, setResultat] = useState<{ ok: string[]; errors: string[]; tagsCreades: string[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Coincidències exactes amb el registre (suggeriment) i la decisió per a cada nom: persona existent o nova.
+  const [coincidencies, setCoincidencies] = useState<Record<string, Coincidencia[]>>({});
+  const [triades, setTriades] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (files.length === 0) { setCoincidencies({}); setTriades({}); return; }
+    const ctrl = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/people/match', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ names: files.map((f) => f.nom), tournamentId }),
+          signal: ctrl.signal,
+        });
+        if (res.ok) { setCoincidencies((await res.json()).matches ?? {}); setTriades({}); }
+      } catch { /* cancel·lada */ }
+    }, 400);
+    return () => { clearTimeout(t); ctrl.abort(); };
+  }, [files, tournamentId]);
 
   function handleText(val: string) {
     setText(val);
@@ -120,13 +142,10 @@ export default function ImportarJugadors({ tournamentId }: { tournamentId: strin
       const res = await fetch(`/api/tournaments/${tournamentId}/entries`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          displayName: fila.nom,
-          rating: fila.elo,
-          tagIds,
-          club: fila.club,
-          phone: fila.phone,
-        }),
+        // Si l'admin ha dit que és una persona del registre, s'hi inscriu (cap duplicat).
+        body: JSON.stringify(triades[fila.nom]
+          ? { personId: triades[fila.nom], rating: fila.elo, tagIds }
+          : { displayName: fila.nom, rating: fila.elo, tagIds, club: fila.club, phone: fila.phone }),
       });
       if (res.ok) ok.push(fila.nom);
       else {
@@ -197,7 +216,23 @@ export default function ImportarJugadors({ tournamentId }: { tournamentId: strin
                   <span key={nom} className="text-accent-ink">{nom}</span>
                 ))}
                 {f.club && <span className="text-ink-3">{f.club}</span>}
-                {f.phone && <span className="text-ink-3">{f.phone}</span>}
+                {f.phone && <span className="text-ink-3">••••</span>}
+                {coincidencies[f.nom] && (
+                  <label className="w-full flex items-center gap-2 text-ink-3">
+                    <span>Ja al registre:</span>
+                    <select
+                      value={triades[f.nom] ?? ''}
+                      onChange={(e) => setTriades((prev) => ({ ...prev, [f.nom]: e.target.value }))}
+                      className="rounded border border-border bg-surface px-1.5 py-1 text-xs text-ink"
+                    >
+                      <option value="">Crea una persona nova</option>
+                      {coincidencies[f.nom].filter((c) => !c.enrolled).map((c) => (
+                        <option key={c.id} value={c.id}>És {c.displayName}{c.club ? ` · ${c.club}` : ''}{c.hasAccount ? ' (amb compte)' : ''}</option>
+                      ))}
+                    </select>
+                    {coincidencies[f.nom].every((c) => c.enrolled) && <span>(ja inscrit)</span>}
+                  </label>
+                )}
               </li>
             ))}
           </ul>
