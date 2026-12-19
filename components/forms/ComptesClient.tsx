@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Badge from '@/components/ui/Badge';
 import NomBarrufInput from './NomBarrufInput';
+import TriaPersona, { BUIDA, type PersonaTriada } from './TriaPersona';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { readError } from '@/lib/http';
 import type { Role } from '@/db/types';
@@ -82,7 +83,7 @@ export default function ComptesClient({
  */
 function NouCompteForm({ onDone }: { onDone: () => void }) {
   const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [persona, setPersona] = useState<PersonaTriada>(BUIDA);
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('admin');
   const [error, setError] = useState('');
@@ -95,7 +96,14 @@ function NouCompteForm({ onDone }: { onDone: () => void }) {
     const res = await fetch('/api/accounts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, displayName, password, role }),
+      body: JSON.stringify({
+        username,
+        password,
+        role,
+        displayName: persona.displayName,
+        personId: persona.personId ?? undefined,
+        barrufNumero: persona.barrufNumero ?? undefined,
+      }),
     });
     if (res.ok) {
       onDone();
@@ -111,8 +119,8 @@ function NouCompteForm({ onDone }: { onDone: () => void }) {
         <CardTitle>Nou compte</CardTitle>
       </CardHeader>
       <form onSubmit={handleSubmit} className="space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Input label="Nom" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
+        <TriaPersona value={persona} onChange={setPersona} label="Persona (jugador)" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="Usuari" value={username} onChange={(e) => setUsername(e.target.value)} required />
           <Input
             label="Contrasenya"
@@ -136,7 +144,7 @@ function NouCompteForm({ onDone }: { onDone: () => void }) {
           </select>
         </label>
         {error && <p className="text-sm text-loss">{error}</p>}
-        <Button type="submit" loading={loading}>
+        <Button type="submit" loading={loading} disabled={!persona.displayName.trim()}>
           Crea el compte
         </Button>
       </form>

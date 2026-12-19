@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { registrationRequests } from '@/db/schema';
+import { people, registrationRequests } from '@/db/schema';
 import { requireTournamentAccess } from '@/lib/authz';
 import { acceptRequest } from '@/lib/registrations';
 
 type Params = { params: Promise<{ tournamentId: string; requestId: string }> };
 
 /**
- * PATCH { action: 'accept' | 'reject' } — Qui gestiona la competició valida
+ * PATCH { action: 'accept' | 'reject', personId? } — Qui gestiona la competició valida
  * una sol·licitud d'inscripció. Acceptar-la crea la inscripció; rebutjar-la
  * la deixa marcada perquè el jugador ho vegi a l'inici.
  */
@@ -39,6 +39,15 @@ export async function PATCH(req: Request, { params }: Params) {
     return NextResponse.json({ ok: true });
   }
 
-  const entryId = await acceptRequest(request, guard.account.id);
+  // L'admin pot dir que és una persona que ja consta al registre (evita el duplicat).
+  let aAcceptar = request;
+  if (body.personId !== undefined) {
+    if (typeof body.personId !== 'string') return NextResponse.json({ error: 'Persona no vàlida' }, { status: 400 });
+    const [existent] = await db.select({ id: people.id }).from(people).where(eq(people.id, body.personId));
+    if (!existent) return NextResponse.json({ error: 'Persona no trobada' }, { status: 404 });
+    aAcceptar = { ...request, personId: existent.id };
+  }
+
+  const entryId = await acceptRequest(aAcceptar, guard.account.id);
   return NextResponse.json({ ok: true, entryId });
 }

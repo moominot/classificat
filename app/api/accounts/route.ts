@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   if (guard.error) return guard.error;
 
   const body = await req.json().catch(() => ({}));
-  const { username, password, role, personId, displayName } = body;
+  const { username, password, role, personId, displayName, barrufNumero } = body;
 
   if (!username || typeof username !== 'string' || username.trim().length === 0) {
     return NextResponse.json({ error: "Cal un nom d'usuari" }, { status: 400 });
@@ -66,12 +66,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Ja existeix un usuari "${username}"` }, { status: 409 });
   }
 
+  // Un número BARRUF ja vinculat és aquella persona: es reutilitza (no es duplica ni es perd l'historial).
+  let personIdEfectiu: string | undefined = personId;
+  if (!personIdEfectiu && Number.isInteger(barrufNumero)) {
+    const [vinculada] = await db.select({ id: people.id }).from(people).where(eq(people.barrufNumero, barrufNumero));
+    if (vinculada) personIdEfectiu = vinculada.id;
+  }
+
   let person;
-  if (personId) {
-    [person] = await db.select().from(people).where(eq(people.id, personId));
+  if (personIdEfectiu) {
+    [person] = await db.select().from(people).where(eq(people.id, personIdEfectiu));
     if (!person) return NextResponse.json({ error: 'Persona no trobada' }, { status: 404 });
 
-    const [taken] = await db.select().from(accounts).where(eq(accounts.personId, personId));
+    const [taken] = await db.select().from(accounts).where(eq(accounts.personId, personIdEfectiu));
     if (taken) return NextResponse.json({ error: 'Aquesta persona ja té compte' }, { status: 409 });
   } else {
     if (!displayName || typeof displayName !== 'string' || displayName.trim().length === 0) {
@@ -80,6 +87,7 @@ export async function POST(req: Request) {
     person = {
       id: uuid(),
       displayName: displayName.trim(),
+      barrufNumero: Number.isInteger(barrufNumero) ? barrufNumero : null,
       createdBy: guard.account.id,
       createdAt: new Date(),
       isAnonymized: false,

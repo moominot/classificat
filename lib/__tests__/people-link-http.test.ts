@@ -17,6 +17,7 @@ async function seed() {
   const { DEFAULT_VISIBILITY } = await import('../../db/types');
   const [sa] = await db.select().from(s.accounts);
   await db.insert(s.tournaments).values({ id: 'T', name: 'T', slug: 'T', ownerId: sa.id, visibility: DEFAULT_VISIBILITY });
+  await db.insert(s.tournaments).values({ id: 'T3', name: 'T3', slug: 'T3', ownerId: sa.id, visibility: DEFAULT_VISIBILITY, status: 'registration' });
   await db.insert(s.tournaments).values({ id: 'T2', name: 'T2', slug: 'T2', ownerId: sa.id, visibility: DEFAULT_VISIBILITY });
   await db.insert(s.people).values([
     { id: 'pa', displayName: 'Anna Usuària' },
@@ -75,6 +76,32 @@ async function run(base: string) {
   check('segon alta amb el mateix BARRUF', (await admin.req('POST', E, { displayName: 'Bertha', barrufNumero: 777 })).status, 409);
   check('nom nou amb BARRUF lliure crea persona', (await admin.req('POST', E, { displayName: 'Nou Jugador', barrufNumero: 999 })).status, 201);
   check('sense BARRUF crea persona', (await admin.req('POST', E, { displayName: 'Altre Nou' })).status, 201);
+
+  // Sol·licitud anònima escrita a mà: l'admin pot dir que és una persona del registre (cap duplicat)
+  const sol = await guest.req('POST', '/api/tournaments/T3/registrations', { displayName: 'Berta R.' });
+  check('sol·licitud anònima', sol.status, 201);
+  const reqs = await admin.req('GET', '/api/tournaments/T3/registrations');
+  const rid = (reqs.json.requests ?? reqs.json)[0]?.id;
+  check('sol·licitud pendent visible', typeof rid, 'string');
+  check('accepta amb persona inexistent', (await admin.req('PATCH', `/api/tournaments/T3/registrations/${rid}`, { action: 'accept', personId: 'zzz' })).status, 404);
+  check('accepta amb persona no vàlida', (await admin.req('PATCH', `/api/tournaments/T3/registrations/${rid}`, { action: 'accept', personId: 5 })).status, 400);
+  check('user no pot acceptar', (await anna.req('PATCH', `/api/tournaments/T3/registrations/${rid}`, { action: 'accept', personId: 'pb' })).status, 403);
+  check('accepta com a persona existent', (await admin.req('PATCH', `/api/tournaments/T3/registrations/${rid}`, { action: 'accept', personId: 'pb' })).status, 200);
+  check('Berta inscrita a T3 i sense duplicat', (await admin.req('GET', '/api/people?q=Bert&tournamentId=T3')).json.map((p: any) => [p.displayName, p.enrolled]), [['Berta Registre', true]]);
+
+  // Comptes: es reutilitza la persona (BARRUF o personId), mai se'n crea un duplicat
+  const A = '/api/accounts';
+  check('compte: user no pot', (await anna.req('POST', A, { username: 'x', password: 'secret1' })).status, 403);
+  const viaB = await admin.req('POST', A, { username: 'berta', password: 'secret1', role: 'user', barrufNumero: 777, displayName: 'Bertha del BARRUF' });
+  check('compte via BARRUF reutilitza la persona', [viaB.status, viaB.json.displayName], [201, 'Berta Registre']);
+  check('no hi ha duplicat de Berta', (await admin.req('GET', '/api/people?q=Bert')).json.map((p: any) => p.displayName), ['Berta Registre']);
+  check('segon compte pel mateix BARRUF', (await admin.req('POST', A, { username: 'berta2', password: 'secret1', barrufNumero: 777, displayName: 'Z' })).status, 409);
+  check('compte per persona que ja en té', (await admin.req('POST', A, { username: 'c2', password: 'secret1', personId: 'pc' })).status, 409);
+  check('compte per persona inexistent', (await admin.req('POST', A, { username: 'c3', password: 'secret1', personId: 'zzz' })).status, 404);
+  const nova = await admin.req('POST', A, { username: 'dora', password: 'secret1', role: 'user', displayName: 'Dora Nova', barrufNumero: 4242 });
+  check('persona nova amb BARRUF lliure', [nova.status, nova.json.displayName], [201, 'Dora Nova']);
+  check('la nova té el número', (await admin.req('GET', '/api/people?q=Dora')).json[0].barrufNumero, 4242);
+  check('compte sense nom ni persona', (await admin.req('POST', A, { username: 'e', password: 'secret1' })).status, 400);
 
   // Vincle BARRUF
   const P = '/api/people/pa';
