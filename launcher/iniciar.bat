@@ -3,6 +3,11 @@ chcp 65001 >nul
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 set "ROOT=%CD%"
+if not exist "%ROOT%\app\server.js" (
+  echo No es troba la carpeta "app": aixo sembla el CODI FONT, no el paquet.
+  echo Descarrega "classificat-windows-x64.zip" de la pagina de Releases i executa'l d'alli.
+  pause & exit /b 1
+)
 set "DATA_DIR=%ROOT%\dades"
 if not exist "%DATA_DIR%" mkdir "%DATA_DIR%"
 
