@@ -10,6 +10,8 @@ import { getCurrentAccount } from '@/lib/authz';
 import { DEVICE_COOKIE } from '@/lib/session';
 import { loadDeviceOverview, loadPersonOverview, type PerfilResum } from '@/lib/profile-service';
 import PerfilClient from './PerfilClient';
+import SolicitaCompte from './SolicitaCompte';
+import { estatPerDispositiu } from '@/lib/account-requests';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +31,7 @@ export default async function PreferenciesPage() {
 
   let resum: PerfilResum | null = null;
   let nom: string | null = null;
+  const identitats = !account && deviceId ? await estatPerDispositiu(deviceId) : [];
   if (account) {
     resum = await loadPersonOverview(account.personId);
     const [p] = await db.select({ n: people.displayName }).from(people).where(eq(people.id, account.personId));
@@ -84,10 +87,7 @@ export default async function PreferenciesPage() {
       {account ? (
         <PerfilClient rol={account.role} />
       ) : (
-        <Card className="space-y-2">
-          <p className="text-sm text-ink-2">Sense compte no pots editar dades personals ni gestionar el contacte.</p>
-          <Link href="/login" className="text-sm font-semibold text-accent-ink hover:underline">Entra amb el teu compte</Link>
-        </Card>
+        <SolicitaCompte identitats={identitats} />
       )}
 
       <Card>

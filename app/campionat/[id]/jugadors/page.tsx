@@ -2,6 +2,8 @@ import { canManageTournament, getCurrentAccount } from '@/lib/authz';
 import { loadEntrantsWithContact, loadTags } from '@/lib/db-helpers';
 import { loadPendingRequests, toSollicitud } from '@/lib/registrations';
 import JugadorsClient from '@/components/forms/JugadorsClient';
+import SollicitudsCompte, { type SolicitudCompte } from '../SollicitudsCompte';
+import { llistaSolicituds } from '@/lib/account-requests';
 import SollicitudsInscripcio from '../SollicitudsInscripcio';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +23,7 @@ export default async function JugadorsPage({ params }: { params: Promise<{ id: s
   return (
     <div className="space-y-4">
       {canManage && <SollicitudsInscripcio tournamentId={id} sollicituds={pendents.map(toSollicitud)} />}
+      {canManage && <SollicitudsCompte tournamentId={id} solicituds={(await llistaSolicituds(id)) as SolicitudCompte[]} />}
       <JugadorsClient
         tournamentId={id}
         jugadors={inscrits

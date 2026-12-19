@@ -96,7 +96,7 @@ async function run(base: string) {
   check('perfil: no porta el telèfon', /600000001|\+34600/.test(pa.text), false);
   const pg = await guest.html('/preferencies');
   check('convidat: sense campionats ni formularis', [pg.status, pg.text.includes('Lliga Visible'), pg.text.includes('Les meves dades')], [200, false, false]);
-  check('convidat veu la crida a entrar', pg.text.includes('Entra amb el teu compte'), true);
+  check('convidat veu com demanar compte o entrar', [pg.text.includes('Sóc jo'), pg.text.includes('Ja tinc compte: entra')], [true, true]);
   // Dispositiu «Sóc jo»: només lectura del que ha triat
   const dev = new Client(base);
   check('identify', (await dev.req('POST', '/api/tournaments/TB/identify', { entryId: 'eb' })).status, 200);

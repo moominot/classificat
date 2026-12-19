@@ -151,6 +151,7 @@ export const MANUAL_JUGADOR: Seccio[] = [
         titol: 'Sense compte (convidat)',
         text: [
           'Només veus, en lectura, el que aquest dispositiu ha triat a «Sóc jo». No pots editar dades personals.',
+          'Si vols un compte, prem **Sol·licita el compte**: deixa un contacte (telèfon o correu) i l’organització del campionat t’enviarà un **enllaç d’un sol ús** per crear l’usuari i la contrasenya. Hi trobaràs tot el teu historial. L’organització ho ha d’aprovar.',
         ],
       },
     ],

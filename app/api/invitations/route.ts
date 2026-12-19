@@ -3,9 +3,10 @@ import { eq } from 'drizzle-orm';
 import { randomBytes } from 'crypto';
 import { v4 as uuid } from 'uuid';
 import { db } from '@/db';
-import { accounts, invitations, people } from '@/db/schema';
+import { accountRequests, accounts, invitations, people } from '@/db/schema';
 import { hashPassword } from '@/lib/auth';
-import { requireRole } from '@/lib/authz';
+import { getSession, requireRole } from '@/lib/authz';
+import { clauClient, permet } from '@/lib/rate-limit';
 
 /**
  * Invitacions (docs/pla-rols.md §14.2).
@@ -52,12 +53,37 @@ export async function POST(req: Request) {
 }
 
 /**
+ * GET ?token= — Comprova una invitació sense gastar-la: de qui és (el nom) i si
+ * encara val. El token és el secret; sense ell no es diu res.
+ */
+export async function GET(req: Request) {
+  if (!permet(`invitacio-info:${clauClient(req)}`, 60, 10 * 60 * 1000)) {
+    return NextResponse.json({ error: 'Massa intents' }, { status: 429 });
+  }
+  const token = new URL(req.url).searchParams.get('token');
+  if (!token) return NextResponse.json({ valid: false, reason: 'invalid' }, { status: 404 });
+
+  const [row] = await db
+    .select({ acceptedAt: invitations.acceptedAt, expiresAt: invitations.expiresAt, displayName: people.displayName })
+    .from(invitations)
+    .innerJoin(people, eq(people.id, invitations.personId))
+    .where(eq(invitations.token, token));
+  if (!row) return NextResponse.json({ valid: false, reason: 'invalid' }, { status: 404 });
+  if (row.acceptedAt) return NextResponse.json({ valid: false, reason: 'used' }, { status: 409 });
+  if (row.expiresAt && row.expiresAt.getTime() < Date.now()) return NextResponse.json({ valid: false, reason: 'expired' }, { status: 409 });
+  return NextResponse.json({ valid: true, displayName: row.displayName }, { headers: { 'Cache-Control': 'no-store' } });
+}
+
+/**
  * PUT — Accepta una invitació i crea el compte.
  *
  * Ruta oberta a propòsit: qui la fa servir encara no té compte. El token d'un
  * sol ús és el que autoritza.
  */
 export async function PUT(req: Request) {
+  if (!permet(`invitacio-accepta:${clauClient(req)}`, 15, 10 * 60 * 1000)) {
+    return NextResponse.json({ error: 'Massa intents: torna-ho a provar d’aquí una estona' }, { status: 429 });
+  }
   const body = await req.json().catch(() => ({}));
   const { token, username, password } = body;
 
@@ -80,7 +106,12 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'Aquesta invitació ha caducat' }, { status: 409 });
   }
 
-  const taken = await db.select().from(accounts).where(eq(accounts.username, String(username).trim()));
+  const nomUsuari = String(username).trim();
+  if (nomUsuari.length < 3 || nomUsuari.length > 40 || /\s/.test(nomUsuari)) {
+    return NextResponse.json({ error: 'L’usuari ha de tenir entre 3 i 40 caràcters, sense espais' }, { status: 400 });
+  }
+
+  const taken = await db.select().from(accounts).where(eq(accounts.username, nomUsuari));
   if (taken.length > 0) {
     return NextResponse.json({ error: 'Aquest nom d\'usuari ja existeix' }, { status: 409 });
   }
@@ -88,7 +119,7 @@ export async function PUT(req: Request) {
   const account = {
     id: uuid(),
     personId: invitation.personId,
-    username: String(username).trim(),
+    username: nomUsuari,
     passwordHash: hashPassword(password),
     role: 'user' as const,
     isActive: true,
@@ -101,6 +132,21 @@ export async function PUT(req: Request) {
     .update(invitations)
     .set({ acceptedAt: new Date() })
     .where(eq(invitations.id, invitation.id));
+
+  // Si venia d'una sol·licitud de compte, queda enllestida.
+  await db
+    .update(accountRequests)
+    .set({ status: 'completed' })
+    .where(eq(accountRequests.invitationId, invitation.id));
+
+  // Entra directament amb el compte acabat de crear.
+  const session = await getSession();
+  session.accountId = account.id;
+  session.personId = account.personId;
+  session.role = account.role;
+  const [persona] = await db.select({ n: people.displayName }).from(people).where(eq(people.id, account.personId));
+  session.displayName = persona?.n ?? nomUsuari;
+  await session.save();
 
   return NextResponse.json({ ok: true, tournamentId: invitation.tournamentId }, { status: 201 });
 }

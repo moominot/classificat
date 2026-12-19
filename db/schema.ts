@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import type {
   AccountPreferences,
   AnswerType,
+  AccountRequestStatus,
   AttendanceStatus,
   MeetupStatus,
   GameProfileConfig,
@@ -263,6 +264,31 @@ export const registrationRequests = sqliteTable('registration_requests', {
   createdAt:    integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
 }, (t) => [
   index('registration_requests_tournament_idx').on(t.tournamentId, t.status),
+]);
+
+/**
+ * Sol·licitud de compte d'un convidat. La persona surt de la seva inscripció
+ * (el «qui ets» del dispositiu, que és només declarat): l'organització de la
+ * competició en verifica la identitat pel `contact` i, si l'aprova, genera
+ * una invitació d'un sol ús. Mai es lliga un compte a una persona sense això.
+ */
+export const accountRequests = sqliteTable('account_requests', {
+  id:           text('id').primaryKey(),
+  tournamentId: text('tournament_id').notNull().references(() => tournaments.id, { onDelete: 'cascade' }),
+  personId:     text('person_id').notNull().references(() => people.id, { onDelete: 'cascade' }),
+  entryId:      text('entry_id').references(() => entries.id, { onDelete: 'set null' }),
+  deviceId:     text('device_id'),
+  /** Com contactar-lo (telèfon o correu): només l'ha de veure qui gestiona la competició. */
+  contact:      text('contact').notNull(),
+  message:      text('message'),
+  status:       text('status').$type<AccountRequestStatus>().notNull().default('pending'),
+  invitationId: text('invitation_id').references(() => invitations.id, { onDelete: 'set null' }),
+  reviewedBy:   text('reviewed_by').references(() => accounts.id, { onDelete: 'set null' }),
+  reviewedAt:   integer('reviewed_at', { mode: 'timestamp' }),
+  createdAt:    integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+}, (t) => [
+  index('account_requests_tournament_idx').on(t.tournamentId, t.status),
+  index('account_requests_person_idx').on(t.personId),
 ]);
 
 // ══════════════════════════════════════════════════════════════════════════════

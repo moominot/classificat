@@ -182,6 +182,13 @@ export const MANUAL: Seccio[] = [
         ],
       },
       {
+        titol: 'Sol·licituds de compte dels jugadors',
+        text: [
+          'Un jugador sense compte pot **sol·licitar-ne** un des del botó de dalt a la dreta (després d’haver dit qui és a «Sóc jo»). Surt a *Inici* i a *Jugadors* com a **Sol·licituds de compte**.',
+          '**Verifica qui és** pel contacte que ha deixat (**Mostra els contactes**) i prem **Aprova i genera l’enllaç**: és d’**un sol ús** i caduca en 7 dies. L’enllaç **només es veu aquesta vegada** (copia’l o envia’l per WhatsApp); si es perd, **Torna a generar**. Mai s’aprova sol: sense la teva aprovació no s’associa cap compte a l’historial d’una persona.',
+        ],
+      },
+      {
         titol: 'Fusiona els duplicats',
         text: [
           'Al menú del compte, **Registre de persones**: surten els possibles duplicats (mateix BARRUF o mateix nom). Tria qui s’**elimina** i qui es **conserva**: veuràs què s’arrossega (competicions, partides, compte) i què hereta. Els **resultats no es toquen**.',

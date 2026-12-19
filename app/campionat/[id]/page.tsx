@@ -16,6 +16,8 @@ import PresenciaJugador from './PresenciaJugador';
 import ConfirmacionsRonda from './ConfirmacionsRonda';
 import InscripcioJugador from './InscripcioJugador';
 import InfoCampionat from './InfoCampionat';
+import SollicitudsCompte, { type SolicitudCompte } from './SollicitudsCompte';
+import { llistaSolicituds } from '@/lib/account-requests';
 import SollicitudsInscripcio from './SollicitudsInscripcio';
 import type { PhaseConfig } from '@/lib/pairing/types';
 
@@ -97,6 +99,7 @@ export default async function CampionatInici({ params }: { params: Promise<{ id:
       {canManage && (
         <SollicitudsInscripcio tournamentId={id} sollicituds={pendents.map(toSollicitud)} />
       )}
+      {canManage && <SollicitudsCompte tournamentId={id} solicituds={(await llistaSolicituds(id)) as SolicitudCompte[]} />}
 
       {obertes && !canManage ? (
         <InscripcioJugador

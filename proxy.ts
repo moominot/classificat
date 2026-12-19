@@ -21,6 +21,8 @@ const PUBLIC_API_WRITES = new Set([
   '/api/uploads/score-sheets',
   // Acceptar una invitació és, per definició, sense sessió (§14.2).
   '/api/invitations',
+  // Un convidat demana compte (cal haver dit qui és; l'organització ho aprova).
+  '/api/account-requests',
 ]);
 
 // Identificar-se, dir si es juga la ronda següent, confirmar l'assistència a una trobada i demanar inscriure's són

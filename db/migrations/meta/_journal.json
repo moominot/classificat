@@ -120,6 +120,13 @@
       "when": 1792500000000,
       "tag": "0016_share_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1792600000000,
+      "tag": "0017_account_requests",
+      "breakpoints": true
     }
   ]
 }

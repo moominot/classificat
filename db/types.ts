@@ -29,6 +29,9 @@ export type TournamentAccent = (typeof TOURNAMENT_ACCENTS)[number];
 /** Sol·licitud d'inscripció feta pel jugador; l'accepta o la rebutja qui gestiona la competició. */
 export type RegistrationStatus = 'pending' | 'accepted' | 'rejected';
 
+/** Sol·licitud de compte d'un convidat: l'organització l'aprova (genera una invitació) o la rebutja; «completed» quan ja s'ha creat el compte. */
+export type AccountRequestStatus = 'pending' | 'approved' | 'rejected' | 'completed';
+
 /** Com es mostra la classificació al jugador (docs/pla-rols.md §8.2 i §15.5). */
 export type StandingsMode =
   | 'live'            // es recalcula i es mostra a l'instant
