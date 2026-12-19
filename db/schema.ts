@@ -90,13 +90,25 @@ export const invitations = sqliteTable('invitations', {
  * Auditoria de fusions de duplicats (§14.6).
  * `undoPayload` desa quines entrades es van reapuntar, per poder desfer-ho.
  */
+/** Què cal per desfer una fusió (vegeu `lib/people-merge.ts`). `entryIds` és el format antic. */
+export interface MergeUndoPayload {
+  entryIds: string[];
+  /** La fila de la persona origen tal com era (s'esborra en fusionar). */
+  sourceSnapshot?: typeof people.$inferSelect;
+  accountIds?: string[];
+  invitationIds?: string[];
+  requestIds?: string[];
+  /** Camps de la persona destí que la fusió ha omplert (valor anterior). */
+  targetBefore?: Partial<typeof people.$inferSelect>;
+}
+
 export const personMerges = sqliteTable('person_merges', {
   id:             text('id').primaryKey(),
   sourcePersonId: text('source_person_id').notNull(),
   targetPersonId: text('target_person_id').notNull(),
   performedBy:    text('performed_by').notNull().references(() => accounts.id),
   performedAt:    integer('performed_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
-  undoPayload:    text('undo_payload', { mode: 'json' }).$type<{ entryIds: string[] }>().notNull(),
+  undoPayload:    text('undo_payload', { mode: 'json' }).$type<MergeUndoPayload>().notNull(),
   undoneAt:       integer('undone_at', { mode: 'timestamp' }),
 }, (t) => [
   index('person_merges_target_idx').on(t.targetPersonId),
