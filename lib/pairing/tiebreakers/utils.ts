@@ -1,4 +1,4 @@
-import type { Match, TiebreakerContext } from '../types';
+import type { Match, TiebreakerContext, TiebreakerExplanation } from '../types';
 
 /** Les partides amb resultat on hi participa aquesta inscripció. */
 export function matchesOf(entryId: string, matches: Match[]): Match[] {
@@ -35,4 +35,18 @@ export function opponentPoints(ctx: TiebreakerContext, entryId: string): number[
 
 export function emptyValues(entryIds: string[]): Map<string, number> {
   return new Map(entryIds.map((id) => [id, 0]));
+}
+
+/** Resultat d'aquesta inscripció a la partida: «V», «E», «D» o «Bye». */
+export function resultNote(match: Match, entryId: string): string {
+  if (match.participants.length === 1) return 'Bye';
+  const outcome = match.participants.find((p) => p.entryId === entryId)?.outcome;
+  return outcome === 'win' ? 'V' : outcome === 'draw' ? 'E' : outcome === 'loss' ? 'D' : '';
+}
+
+/** El valor que surt d'un desglossament: suma o mitjana dels sumands comptats. */
+export function valueOfExplanation(e: TiebreakerExplanation): number {
+  const counted = e.terms.filter((t) => t.counted);
+  const total = counted.reduce((s, t) => s + t.value, 0);
+  return e.combine === 'avg' ? (counted.length > 0 ? total / counted.length : 0) : total;
 }
