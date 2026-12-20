@@ -144,6 +144,7 @@ export const MANUAL_JUGADOR: Seccio[] = [
         titol: 'Amb compte',
         text: [
           'Hi veus els **teus campionats** amb la posició i les estadístiques (partides, victòries, derrotes), i pots editar les **teves dades** (nom, àlies, club, correu), el **telèfon** i si **autoritzes** que et contactin, canviar la **contrasenya** o **esborrar les teves dades**.',
+          '**Has oblidat la contrasenya?** Desa uns **codis de recuperació** (a *Perfil*): cadascun serveix una vegada per posar-ne una de nova a «Has oblidat la contrasenya?». Si no en tens, demana a l’organització un **enllaç de recuperació**.',
           'El teu correu i telèfon són **privats per defecte**. Si esborres les dades, els resultats es conserven però ja no s’associen a tu («Jugador anònim»).',
         ],
       },

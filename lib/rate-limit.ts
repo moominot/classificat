@@ -28,7 +28,33 @@ export function clauClient(req: Request): string {
   return xf || req.headers.get('x-real-ip') || 'desconegut';
 }
 
+/**
+ * Límit d'**errors** (p. ex. contrasenyes incorrectes): només compten els
+ * intents fallits, i un èxit reinicia el comptador. `bloquejat()` no gasta res.
+ */
+const errors = new Map<string, { n: number; fins: number }>();
+
+export function bloquejat(clau: string, max: number): boolean {
+  const e = errors.get(clau);
+  if (!e) return false;
+  if (e.fins < Date.now()) { errors.delete(clau); return false; }
+  return e.n >= max;
+}
+
+export function registraError(clau: string, finestraMs: number) {
+  const ara = Date.now();
+  if (errors.size > 5000) for (const [k, v] of errors) if (v.fins < ara) errors.delete(k);
+  const e = errors.get(clau);
+  if (!e || e.fins < ara) errors.set(clau, { n: 1, fins: ara + finestraMs });
+  else e.n += 1;
+}
+
+export function netejaErrors(clau: string) {
+  errors.delete(clau);
+}
+
 /** Només per a proves. */
 export function reinicia() {
   finestres.clear();
+  errors.clear();
 }

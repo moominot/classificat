@@ -2,10 +2,11 @@ import { asc, eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { db } from '@/db';
-import { questionDefinitions } from '@/db/schema';
+import { accounts, questionDefinitions } from '@/db/schema';
 import Badge from '@/components/ui/Badge';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { canManageTournament, getCurrentAccount, getViewer } from '@/lib/authz';
+import GeneraRecuperacio from '@/components/GeneraRecuperacio';
 import { canContact, getMeetup, meetupsEnabled, plannedMatchIds } from '@/lib/meetups';
 import { whatsappUrl } from '@/lib/phone';
 import { BotoWhatsApp, ConsentimentContacte, TelefonAmagat } from '@/components/ContacteTelefon';
@@ -80,6 +81,11 @@ export default async function JugadorDetallPage({
       accountHasEntry: viewer.entryId !== null,
       targetShares: jugador.shareContact,
     });
+  // Qui gestiona pot generar un enllaç de recuperació si la persona té un compte de jugador.
+  const [compteJugador] = canManage
+    ? await db.select({ role: accounts.role }).from(accounts).where(eq(accounts.personId, jugador.personId))
+    : [];
+  const potRecuperar = !!compteJugador && (compteJugador.role === 'user' || account?.role === 'superadmin');
   const veuConsentiment = esMeu && viewer.account !== null && viewer.account.role === 'user';
 
   // Partides previstes per a la propera trobada (si el mòdul és actiu i està confirmada, o qui gestiona).
@@ -222,6 +228,7 @@ export default async function JugadorDetallPage({
       </div>
 
       {veuConsentiment && <ConsentimentContacte />}
+      {potRecuperar && <GeneraRecuperacio personId={jugador.personId} tournamentId={id} entryId={pid} nom={jugador.displayName} />}
 
       {myStanding && myStanding.gamesPlayed > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

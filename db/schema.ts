@@ -88,6 +88,34 @@ export const invitations = sqliteTable('invitations', {
 ]);
 
 /**
+ * Recuperació de contrasenya sense correu: l'organització genera un enllaç d'un
+ * sol ús (es desa només el hash del token) o el jugador fa servir els seus
+ * codis de recuperació (`recovery_codes`, també només en hash).
+ */
+export const passwordResets = sqliteTable('password_resets', {
+  id:        text('id').primaryKey(),
+  accountId: text('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull(),
+  createdBy: text('created_by').references(() => accounts.id, { onDelete: 'set null' }),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+  usedAt:    integer('used_at', { mode: 'timestamp' }),
+}, (t) => [
+  uniqueIndex('password_resets_token_uniq').on(t.tokenHash),
+  index('password_resets_account_idx').on(t.accountId),
+]);
+
+export const recoveryCodes = sqliteTable('recovery_codes', {
+  id:        text('id').primaryKey(),
+  accountId: text('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  codeHash:  text('code_hash').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+  usedAt:    integer('used_at', { mode: 'timestamp' }),
+}, (t) => [
+  index('recovery_codes_account_idx').on(t.accountId),
+]);
+
+/**
  * Auditoria de fusions de duplicats (§14.6).
  * `undoPayload` desa quines entrades es van reapuntar, per poder desfer-ho.
  */

@@ -189,6 +189,13 @@ export const MANUAL: Seccio[] = [
         ],
       },
       {
+        titol: 'Un jugador ha oblidat la contrasenya',
+        text: [
+          'L’aplicació no envia correus. A la **fitxa del jugador** (Jugadors → el seu nom) prem **Genera enllaç de recuperació**: és d’**un sol ús**, caduca en **2 hores** i només es veu aquesta vegada. Fes-l’hi arribar pel seu contacte (**Envia per WhatsApp**) després de **verificar que és ell**.',
+          'Tu només pots recuperar comptes de jugadors dels teus campionats; els d’administrador els recupera el superadmin. Després de molts intents fallits, el login es bloqueja 15 minuts.',
+        ],
+      },
+      {
         titol: 'Fusiona els duplicats',
         text: [
           'Al menú del compte, **Registre de persones**: surten els possibles duplicats (mateix BARRUF o mateix nom). Tria qui s’**elimina** i qui es **conserva**: veuràs què s’arrossega (competicions, partides, compte) i què hereta. Els **resultats no es toquen**.',

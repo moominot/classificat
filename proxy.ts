@@ -23,6 +23,8 @@ const PUBLIC_API_WRITES = new Set([
   '/api/invitations',
   // Un convidat demana compte (cal haver dit qui és; l'organització ho aprova).
   '/api/account-requests',
+  // Recuperar la contrasenya (amb enllaç de l'organització o amb un codi propi).
+  '/api/password-reset',
 ]);
 
 // Identificar-se, dir si es juga la ronda següent, confirmar l'assistència a una trobada i demanar inscriure's són

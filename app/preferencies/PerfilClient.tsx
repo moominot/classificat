@@ -18,6 +18,7 @@ export default function PerfilClient({ rol }: { rol: Role }) {
       <DadesPersonals />
       <ConsentimentContacte />
       <Contrasenya />
+      <CodisRecuperacio />
       {rol === 'user' && <EsborraDades />}
     </div>
   );
@@ -133,6 +134,60 @@ function EsborraDades() {
           {error && <p role="alert" className="text-sm text-loss">{error}</p>}
           <div className="flex gap-2">
             <Button type="submit" variant="danger" loading={ocupat}>Esborra definitivament</Button>
+            <Button type="button" variant="ghost" onClick={() => { setObert(false); setPassword(''); }}>Cancel·la</Button>
+          </div>
+        </form>
+      )}
+    </Card>
+  );
+}
+
+function CodisRecuperacio() {
+  const [restants, setRestants] = useState<number | null>(null);
+  const [obert, setObert] = useState(false);
+  const [password, setPassword] = useState('');
+  const [codis, setCodis] = useState<string[] | null>(null);
+  const [ocupat, setOcupat] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetch('/api/account/recovery-codes', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => d && setRestants(d.restants)).catch(() => {});
+  }, []);
+
+  async function genera(e: React.FormEvent) {
+    e.preventDefault();
+    setOcupat(true);
+    setError('');
+    const r = await fetch('/api/account/recovery-codes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+    if (r.ok) { const d = await r.json(); setCodis(d.codes); setRestants(d.codes.length); setObert(false); setPassword(''); }
+    else setError(await readError(r, 'No s’han pogut generar'));
+    setOcupat(false);
+  }
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Codis de recuperació</CardTitle></CardHeader>
+      <p className="text-sm text-ink-3 mb-3">
+        Si oblides la contrasenya, amb un d’aquests codis la pots restablir tu mateix (cada codi serveix una sola vegada). Desa’ls en un lloc segur.
+        {restants !== null && <> Et {restants === 1 ? 'queda' : 'queden'} <strong>{restants}</strong>.</>}
+      </p>
+      {codis && (
+        <div className="rounded-xl bg-surface-2 p-3 mb-3 space-y-2">
+          <p className="text-xs text-loss font-medium">Només es mostren ara. Copia’ls o fes-ne una captura.</p>
+          <ul className="grid grid-cols-2 gap-1 font-mono text-sm text-ink select-all">
+            {codis.map((c) => <li key={c}>{c}</li>)}
+          </ul>
+        </div>
+      )}
+      {!obert ? (
+        <Button variant="secondary" onClick={() => { setObert(true); setCodis(null); }}>{restants ? 'Genera codis nous' : 'Genera codis'}</Button>
+      ) : (
+        <form onSubmit={genera} className="space-y-3">
+          <p className="text-xs text-ink-3">Els codis anteriors deixaran de valer.</p>
+          <Input label="Confirma amb la teva contrasenya" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          {error && <p role="alert" className="text-sm text-loss">{error}</p>}
+          <div className="flex gap-2">
+            <Button type="submit" loading={ocupat}>Genera</Button>
             <Button type="button" variant="ghost" onClick={() => { setObert(false); setPassword(''); }}>Cancel·la</Button>
           </div>
         </form>

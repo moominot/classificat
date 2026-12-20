@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { readError } from '@/lib/http';
 import Input from '@/components/ui/Input';
@@ -62,6 +63,9 @@ export default function LoginPage() {
         <Button type="submit" disabled={loading || !password || !username} loading={loading} className="w-full">
           Entrar
         </Button>
+        <p className="text-center text-sm">
+          <Link href="/recuperacio" className="text-ink-3 hover:text-accent-ink hover:underline">Has oblidat la contrasenya?</Link>
+        </p>
       </form>
     </div>
   );
