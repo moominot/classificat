@@ -4,6 +4,11 @@
 set -u
 cd "$(dirname "$0")"
 ROOT="$(pwd)"
+if [ ! -f "$ROOT/app/server.js" ]; then
+  echo "No es troba la carpeta app/: això sembla el CODI FONT, no el paquet."
+  echo "Descarrega el fitxer classificat-<sistema>.tar.gz de la pàgina de Releases i executa'l d'allà."
+  exit 1
+fi
 DATA_DIR="$ROOT/dades"
 mkdir -p "$DATA_DIR"
 
