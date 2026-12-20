@@ -2,19 +2,27 @@ import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { canManageTournament, getCurrentAccount, getViewer } from '@/lib/authz';
 import { loadTournamentStats } from '@/lib/stats-service';
+import { ANCORES } from '@/lib/ancores';
 import { ColumnChart, LineChart, ScatterChart, SERIES_COLORS } from './Charts';
 
 export const dynamic = 'force-dynamic';
 
 const nf = (n: number, d = 0) => n.toLocaleString('ca-ES', { maximumFractionDigits: d, minimumFractionDigits: d });
 
-function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="bg-surface border border-border rounded-2xl p-3">
+/** Targeta destacada. Amb `href`, tota la targeta és l'enllaç a la taula o llista d'on surt (sense cap text afegit). */
+function Tile({ label, value, sub, href }: { label: string; value: string; sub?: string; href?: string }) {
+  const cos = (
+    <>
       <div className="text-xs text-ink-3">{label}</div>
       <div className="font-display text-2xl font-bold text-ink tabular-nums">{value}</div>
       {sub && <div className="text-xs text-ink-3 mt-0.5">{sub}</div>}
-    </div>
+    </>
+  );
+  const base = 'block bg-surface border border-border rounded-2xl p-3';
+  return href ? (
+    <a href={href} className={`${base} transition-colors hover:border-accent`}>{cos}</a>
+  ) : (
+    <div className={base}>{cos}</div>
   );
 }
 
@@ -65,9 +73,9 @@ export default async function EstadistiquesPage({ params }: { params: Promise<{ 
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Tile label="Partides jugades" value={nf(s.games)} sub={`${s.rounds} rondes · ${s.players} jugadors${s.byes ? ` · ${s.byes} byes` : ''}`} />
-        <Tile label="Mitjana per jugador" value={nf(s.avgScore, 1)} sub={`Guanyador: ${nf(s.avgWinnerScore, 1)}`} />
+        <Tile label="Mitjana per jugador" value={nf(s.avgScore, 1)} sub={`Guanyador: ${nf(s.avgWinnerScore, 1)}`} href={withMin.length > 0 ? `#${ANCORES.jugadors}` : undefined} />
         <Tile label="Marge mitjà" value={nf(s.avgMargin, 1)} sub={s.draws ? `${s.draws} empat${s.draws > 1 ? 's' : ''}` : 'Cap empat'} />
-        <Tile label={s.bingos !== null ? 'Bingos' : 'Punts totals'} value={nf(s.bingos ?? s.totalPoints)} sub={s.bingos !== null ? `${nf(s.bingos / Math.max(1, s.games), 2)} per partida` : `Suma: ${nf(s.avgCombined, 0)} per partida`} />
+        <Tile label={s.bingos !== null ? 'Bingos' : 'Punts totals'} value={nf(s.bingos ?? s.totalPoints)} sub={s.bingos !== null ? `${nf(s.bingos / Math.max(1, s.games), 2)} per partida` : `Suma: ${nf(s.avgCombined, 0)} per partida`} href={s.bingos !== null && stats.bingoGames.length > 0 ? `#${ANCORES.bingosPartides}` : undefined} />
       </div>
 
       {stats.series.length > 0 && stats.roundNumbers.length > 1 && (
@@ -125,37 +133,95 @@ export default async function EstadistiquesPage({ params }: { params: Promise<{ 
         <Card>
           <CardHeader><CardTitle>Rècords</CardTitle></CardHeader>
           <ul className="divide-y divide-border">
-            {stats.records.map((r) => (
-              <li key={r.label} className="py-2 flex items-baseline justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-sm text-ink">{r.label}</div>
-                  <div className="text-xs text-ink-3 truncate">
-                    {r.matchId ? <Link href={`/campionat/${id}/partida/${r.matchId}`} className="hover:text-accent-ink">{r.detail}</Link> : r.detail}
+            {stats.records.map((r) => {
+              const fila = (
+                <>
+                  <div className="min-w-0">
+                    <div className="text-sm text-ink">{r.label}</div>
+                    <div className="text-xs text-ink-3 truncate">{r.detail}</div>
                   </div>
-                </div>
-                <div className="font-display text-lg font-bold text-ink tabular-nums whitespace-nowrap">{r.value}</div>
-              </li>
-            ))}
+                  <div className="font-display text-lg font-bold text-ink tabular-nums whitespace-nowrap">{r.value}</div>
+                </>
+              );
+              const cls = 'py-2 flex items-baseline justify-between gap-3';
+              return (
+                <li key={r.label}>
+                  {r.anchor ? (
+                    <a href={`#${r.anchor}`} className={`${cls} hover:text-accent-ink`}>{fila}</a>
+                  ) : r.matchId ? (
+                    <Link href={`/campionat/${id}/partida/${r.matchId}`} className={`${cls} hover:text-accent-ink`}>{fila}</Link>
+                  ) : (
+                    <div className={cls}>{fila}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </Card>
       )}
 
-      {stats.topWords.length > 0 && (
-        <Card>
+      {stats.words.length > 0 && (
+        <Card id={ANCORES.millorsJugades} className="scroll-mt-28">
           <CardHeader><CardTitle>Les millors jugades</CardTitle></CardHeader>
-          <ol className="divide-y divide-border">
-            {stats.topWords.map((w, i) => (
-              <li key={`${w.matchId}-${w.word}-${i}`} className="py-2 flex items-center gap-3">
-                <span className="w-6 text-xs text-ink-3 tabular-nums">{i + 1}</span>
-                <Link href={`/campionat/${id}/partida/${w.matchId}`} className="flex-1 min-w-0 hover:text-accent-ink">
-                  <span className="font-semibold uppercase tracking-wide text-ink">{w.word}</span>
-                  <span className="block text-xs text-ink-3">{w.name} · R{w.round}</span>
+          <ol className="divide-y divide-border max-h-[28rem] overflow-y-auto">
+            {stats.words.map((w, i) => (
+              <li key={`${w.matchId}-${w.word}-${i}`} id={ANCORES.jugada(i)} className="scroll-mt-28 target:bg-accent-tint">
+                <Link href={`/campionat/${id}/partida/${w.matchId}`} className="py-2 flex items-center gap-3 hover:text-accent-ink">
+                  <span className="w-6 text-xs text-ink-3 tabular-nums">{i + 1}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="font-semibold uppercase tracking-wide text-ink">{w.word}</span>
+                    <span className="block text-xs text-ink-3">{w.name} · R{w.round}</span>
+                  </span>
+                  <span className="font-display font-bold tabular-nums">{w.points}</span>
                 </Link>
-                <span className="font-display font-bold tabular-nums">{w.points}</span>
               </li>
             ))}
           </ol>
         </Card>
+      )}
+
+      {stats.hasBingos && stats.bingoGames.length > 0 && (
+        <div className="grid md:grid-cols-2 gap-5">
+          <Card id={ANCORES.bingosPartides} className="scroll-mt-28">
+            <CardHeader><CardTitle>Bingos de cada partida</CardTitle></CardHeader>
+            <ul className="divide-y divide-border max-h-[28rem] overflow-y-auto">
+              {stats.bingoGames.map((g) => (
+                <li key={g.matchId} id={ANCORES.bingoPartida(g.matchId)} className="scroll-mt-28 target:bg-accent-tint">
+                  <Link href={`/campionat/${id}/partida/${g.matchId}`} className="py-2 flex items-center gap-3 hover:text-accent-ink">
+                    <span className="w-14 text-xs text-ink-3 tabular-nums whitespace-nowrap">R{g.round} · T{g.table}</span>
+                    <span className="flex-1 min-w-0 text-sm text-ink">
+                      {g.players.map((p, k) => (
+                        <span key={p.entryId} className="block sm:inline">
+                          {k > 0 && <span className="hidden sm:inline text-ink-3"> – </span>}
+                          {p.name}{p.score !== null && <span className="text-ink-3"> {p.score}</span>}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="font-display font-bold tabular-nums whitespace-nowrap">
+                      {g.players.map((p) => p.bingos).join(' – ')}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          {stats.bingoPlayers.length > 0 && (
+            <Card id={ANCORES.bingosJugadors} className="scroll-mt-28">
+              <CardHeader><CardTitle>Bingos per jugador</CardTitle></CardHeader>
+              <ol className="divide-y divide-border max-h-[28rem] overflow-y-auto">
+                {stats.bingoPlayers.map((p, i) => (
+                  <li key={p.entryId} id={ANCORES.bingoJugador(p.entryId)} className="scroll-mt-28 target:bg-accent-tint">
+                    <Link href={`/campionat/${id}/jugadors/${p.entryId}`} className="py-2 flex items-center gap-3 hover:text-accent-ink">
+                      <span className="w-6 text-xs text-ink-3 tabular-nums">{i + 1}</span>
+                      <span className="flex-1 min-w-0 text-sm text-ink">{p.name}<span className="block text-xs text-ink-3">{p.games} partides · {nf(p.bingos / Math.max(1, p.games), 2)} per partida</span></span>
+                      <span className="font-display font-bold tabular-nums">{p.bingos}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
+        </div>
       )}
 
       {stats.seats && (
@@ -196,7 +262,7 @@ export default async function EstadistiquesPage({ params }: { params: Promise<{ 
       )}
 
       {withMin.length > 0 && (
-        <Card padding={false}>
+        <Card padding={false} id={ANCORES.jugadors} className="scroll-mt-28">
           <div className="p-4 pb-2"><CardTitle>Jugador per jugador</CardTitle></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -217,7 +283,7 @@ export default async function EstadistiquesPage({ params }: { params: Promise<{ 
               </thead>
               <tbody className="divide-y divide-border tabular-nums text-right">
                 {stats.players.map((p) => (
-                  <tr key={p.entryId}>
+                  <tr key={p.entryId} id={ANCORES.jugador(p.entryId)} className="scroll-mt-28 target:bg-accent-tint">
                     <td className="text-left px-4 py-2 whitespace-nowrap">
                       <Link href={`/campionat/${id}/jugadors/${p.entryId}`} className="text-ink hover:text-accent-ink">{p.name}</Link>
                     </td>
@@ -229,10 +295,18 @@ export default async function EstadistiquesPage({ params }: { params: Promise<{ 
                     <td className="px-2 text-ink-3">{nf(p.sd, 0)}</td>
                     <td className={`px-2 ${p.avgSpread >= 0 ? 'text-win' : 'text-loss'}`}>{p.avgSpread > 0 ? '+' : ''}{nf(p.avgSpread, 1)}</td>
                     <td className="px-2">{p.bestStreak}</td>
-                    {stats.hasBingos && <td className="px-2">{p.bingos}</td>}
+                    {stats.hasBingos && (
+                      <td className="px-2">
+                        {p.bingos > 0 ? <a href={`#${ANCORES.bingoJugador(p.entryId)}`} className="hover:text-accent-ink">{p.bingos}</a> : p.bingos}
+                      </td>
+                    )}
                     {stats.hasWords && (
                       <td className="px-4 text-left whitespace-nowrap">
-                        {p.bestWord ? <><span className="uppercase font-medium">{p.bestWord.word}</span> <span className="text-ink-3">{p.bestWord.points}</span></> : '—'}
+                        {p.bestWord ? (() => {
+                          const idx = stats.words.findIndex((w) => w.entryId === p.entryId && w.word === p.bestWord!.word && w.points === p.bestWord!.points);
+                          const cos = <><span className="uppercase font-medium">{p.bestWord.word}</span> <span className="text-ink-3">{p.bestWord.points}</span></>;
+                          return idx >= 0 ? <a href={`#${ANCORES.jugada(idx)}`} className="hover:text-accent-ink">{cos}</a> : cos;
+                        })() : '—'}
                       </td>
                     )}
                   </tr>

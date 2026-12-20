@@ -3,6 +3,7 @@ import { db } from '@/db';
 import { matchAnswers, matchParticipants, matches, phases, questionDefinitions, rounds } from '@/db/schema';
 import { loadEntrants, loadLivePhaseIds, loadScoredMatches, loadVisibleRoundIds } from '@/lib/db-helpers';
 import { loadStandings } from '@/lib/standings-service';
+import { ANCORES } from '@/lib/ancores';
 import { computeStandings } from '@/lib/pairing/standings';
 import type { MetricAnswer, QuestionMetric, ScoredMatch } from '@/lib/pairing/standings';
 
@@ -20,6 +21,8 @@ export interface RecordRow {
   value: string;
   detail: string;
   matchId?: string;
+  /** Si el rècord surt d'una taula o llista de la mateixa pàgina, l'ancoratge on enllaçar. */
+  anchor?: string;
 }
 
 export interface PlayerStat {
@@ -71,6 +74,17 @@ export interface TournamentStats {
   players: PlayerStat[];
   records: RecordRow[];
   topWords: Array<{ word: string; points: number; name: string; round: number; matchId: string }>;
+  /** Totes les millors jugades registrades, de més a menys punts (llista completa). */
+  words: Array<{ word: string; points: number; name: string; entryId: string; round: number; matchId: string }>;
+  /** Els bingos de cada partida (només les partides amb la pregunta contestada). */
+  bingoGames: Array<{
+    matchId: string;
+    round: number;
+    table: number;
+    players: Array<{ entryId: string; name: string; score: number | null; bingos: number }>;
+  }>;
+  /** Bingos totals per jugador (de més a menys), només amb algun bingo. */
+  bingoPlayers: Array<{ entryId: string; name: string; bingos: number; games: number }>;
   seats: { first: { wins: number; games: number; avg: number }; second: { wins: number; games: number; avg: number } } | null;
   upsets: Array<{ winner: string; loser: string; gap: number; winnerRating: number; loserRating: number; round: number; matchId: string; score: string }>;
   ratingPoints: Array<{ name: string; rating: number; avg: number }>;
@@ -89,6 +103,9 @@ const EMPTY: TournamentStats = {
   players: [],
   records: [],
   topWords: [],
+  words: [],
+  bingoGames: [],
+  bingoPlayers: [],
   seats: null,
   upsets: [],
   ratingPoints: [],
@@ -302,22 +319,22 @@ export async function loadTournamentStats(tournamentId: string, opts: { canManag
     records.push({ label: 'Partida amb menys punts (suma)', value: String(combined[ki]), detail: `${who(real[ki])} (${fmtScore(real[ki])}) · ${tag(real[ki])}`, matchId: real[ki].id });
   }
   const bestStreak = [...players].sort((a, b) => b.bestStreak - a.bestStreak)[0];
-  if (bestStreak && bestStreak.bestStreak > 1) records.push({ label: 'Ratxa de victòries més llarga', value: String(bestStreak.bestStreak), detail: bestStreak.name });
+  if (bestStreak && bestStreak.bestStreak > 1) records.push({ label: 'Ratxa de victòries més llarga', value: String(bestStreak.bestStreak), detail: bestStreak.name, anchor: bestStreak.games >= 2 ? ANCORES.jugador(bestStreak.entryId) : undefined });
   const regular = players.filter((p) => p.games >= 3).sort((a, b) => a.sd - b.sd)[0];
-  if (regular) records.push({ label: 'Jugador més regular', value: `±${regular.sd.toFixed(0)}`, detail: `${regular.name} · mitjana ${regular.avg.toFixed(0)}` });
+  if (regular) records.push({ label: 'Jugador més regular', value: `±${regular.sd.toFixed(0)}`, detail: `${regular.name} · mitjana ${regular.avg.toFixed(0)}`, anchor: regular.games >= 2 ? ANCORES.jugador(regular.entryId) : undefined });
   const volatile = players.filter((p) => p.games >= 3).sort((a, b) => b.sd - a.sd)[0];
-  if (volatile && volatile !== regular) records.push({ label: 'Jugador més imprevisible', value: `±${volatile.sd.toFixed(0)}`, detail: `${volatile.name} · de ${volatile.min} a ${volatile.max}` });
+  if (volatile && volatile !== regular) records.push({ label: 'Jugador més imprevisible', value: `±${volatile.sd.toFixed(0)}`, detail: `${volatile.name} · de ${volatile.min} a ${volatile.max}`, anchor: volatile.games >= 2 ? ANCORES.jugador(volatile.entryId) : undefined });
   let climb = { d: 0, s: null as RankSeries | null, r: 0 };
   for (const s of series) for (let i = 1; i < s.ranks.length; i++) {
     const d = s.ranks[i - 1] - s.ranks[i];
     if (s.ranks[i] > 0 && s.ranks[i - 1] > 0 && d > climb.d) climb = { d, s, r: roundNumbers[i] };
   }
-  if (climb.s) records.push({ label: 'Major remuntada en una ronda', value: `+${climb.d} llocs`, detail: `${climb.s.name} · a la ronda ${climb.r}` });
+  if (climb.s) records.push({ label: 'Major remuntada en una ronda', value: `+${climb.d} llocs`, detail: `${climb.s.name} · a la ronda ${climb.r}`, anchor: (players.find((p) => p.entryId === climb.s!.entryId)?.games ?? 0) >= 2 ? ANCORES.jugador(climb.s.entryId) : undefined });
   if (hasBingos && bingoAnswers.length) {
     const b = [...bingoAnswers].sort((a, c) => (c.value ?? 0) - (a.value ?? 0))[0];
-    if ((b.value ?? 0) > 0) records.push({ label: 'Més bingos en una partida', value: String(b.value), detail: `${name.get(b.entryId) ?? '?'} · R${b.round}`, matchId: b.matchId });
+    if ((b.value ?? 0) > 0) records.push({ label: 'Més bingos en una partida', value: String(b.value), detail: `${name.get(b.entryId) ?? '?'} · R${b.round}`, anchor: ANCORES.bingoPartida(b.matchId) });
     const bt = [...players].sort((a, c) => c.bingos - a.bingos)[0];
-    if (bt && bt.bingos > 0) records.push({ label: 'Més bingos al campionat', value: String(bt.bingos), detail: bt.name });
+    if (bt && bt.bingos > 0) records.push({ label: 'Més bingos al campionat', value: String(bt.bingos), detail: bt.name, anchor: ANCORES.bingoJugador(bt.entryId) });
   }
 
   // ── Millors jugades ──
@@ -325,6 +342,31 @@ export async function loadTournamentStats(tournamentId: string, opts: { canManag
     .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
     .slice(0, 10)
     .map((a) => ({ word: a.text as string, points: a.value as number, name: name.get(a.entryId) ?? '?', round: a.round, matchId: a.matchId }));
+
+  const words = [...wordAnswers]
+    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0) || a.round - b.round)
+    .map((a) => ({ word: a.text as string, points: a.value as number, name: name.get(a.entryId) ?? '?', entryId: a.entryId, round: a.round, matchId: a.matchId }));
+
+  // ── Bingos de cada partida i per jugador ──
+  const bingoMatchIds = new Set(bingoAnswers.map((a) => a.matchId));
+  const bingoGames = done
+    .filter((m) => bingoMatchIds.has(m.id))
+    .map((m) => ({
+      matchId: m.id,
+      round: roundOf(m),
+      table: m.tableNumber,
+      players: m.participants.map((p) => ({
+        entryId: p.entryId,
+        name: name.get(p.entryId) ?? '?',
+        score: p.score,
+        bingos: bingoAnswers.filter((a) => a.matchId === m.id && a.entryId === p.entryId).reduce((sum, a) => sum + (a.value ?? 0), 0),
+      })),
+    }))
+    .sort((a, b) => a.round - b.round || a.table - b.table);
+  const bingoPlayers = players
+    .filter((p) => p.bingos > 0)
+    .map((p) => ({ entryId: p.entryId, name: p.name, bingos: p.bingos, games: p.games }))
+    .sort((a, b) => b.bingos - a.bingos || a.name.localeCompare(b.name, 'ca'));
 
   // ── Torn de joc: qui ocupa el seient 1 ──
   const duels = real.filter((m) => m.participants.length === 2);
@@ -381,6 +423,9 @@ export async function loadTournamentStats(tournamentId: string, opts: { canManag
     players,
     records,
     topWords,
+    words,
+    bingoGames,
+    bingoPlayers,
     seats,
     upsets,
     ratingPoints,

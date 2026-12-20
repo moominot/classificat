@@ -3,8 +3,8 @@ import { db } from '@/db';
 import { phases, teams, tournaments } from '@/db/schema';
 import { DEFAULT_VISIBILITY } from '@/db/types';
 import type { StandingsMode, TeamAggregation } from '@/db/types';
-import { computeStandings, computeTeamStandings } from '@/lib/pairing/standings';
-import type { Standing, TeamStanding } from '@/lib/pairing/types';
+import { computeStandingsDetailed, computeTeamStandings } from '@/lib/pairing/standings';
+import type { Standing, TeamStanding, TiebreakerContext } from '@/lib/pairing/types';
 import { loadEntrants, loadQuestionMetrics, loadScoredMatches } from '@/lib/db-helpers';
 
 /**
@@ -37,6 +37,9 @@ export interface StandingsView {
   livePhaseIds: string[];
   standings: StandingRow[];
   teamStandings: TeamStandingRow[] | null;
+  /** Desempats de la fase de referència i context per desglossar-ne els valors (taules de «Desempats»). */
+  tiebreakerKeys?: string[];
+  tiebreakerContext?: TiebreakerContext;
 }
 
 const HIDDEN: StandingsView = {
@@ -89,7 +92,7 @@ export async function loadStandings(
     phaseIds: opts.phaseId ? activePhases.map((p) => p.id) : undefined,
   });
 
-  const standings = computeStandings({
+  const { standings, ctx: tiebreakerContext } = computeStandingsDetailed({
     entryIds: entrants.map((e) => e.id),
     matches: scopedMatches,
     tiebreakers: referencePhase?.tiebreakers ?? [],
@@ -115,6 +118,8 @@ export async function loadStandings(
     livePhaseIds,
     standings: rows,
     teamStandings: await maybeTeamStandings(tournamentId, activePhases, scopedMatches, standings),
+    tiebreakerKeys: referencePhase?.tiebreakers ?? [],
+    tiebreakerContext,
   };
 }
 
