@@ -1,5 +1,5 @@
-import type { TiebreakerContext, TiebreakerDef } from '../types';
-import { emptyValues, matchesOf, opponentPoints, opponentsIn, pointsOf } from './utils';
+import type { TiebreakerContext, TiebreakerDef, TiebreakerExplanation, TiebreakerTerm } from '../types';
+import { emptyValues, matchesOf, opponentsIn, pointsOf, resultNote, valueOfExplanation } from './utils';
 
 /**
  * Desempats que miren com han anat els rivals.
@@ -19,41 +19,66 @@ import { emptyValues, matchesOf, opponentPoints, opponentsIn, pointsOf } from '.
  */
 type UnplayedMode = 'half' | 'virtual';
 
+/** Un sumand per cada rival de cada partida jugada, amb els punts que aporta. */
+function opponentTerms(ctx: TiebreakerContext, entryId: string, value: (opponentId: string) => number): TiebreakerTerm[] {
+  return matchesOf(entryId, ctx.matches).flatMap((match) =>
+    opponentsIn(match, entryId).map((o) => ({
+      entryId: o.entryId,
+      value: value(o.entryId),
+      counted: true,
+      note: resultNote(match, entryId),
+    }))
+  );
+}
+
 /**
- * Valors que cada oponent aporta al Buchholz d'`entryId`. Sense dades de
- * rondes al context (`roundCount`), cau al comportament clàssic.
+ * Sumands del Buchholz d'`entryId` amb les rondes no jugades ajustades (bye o
+ * absència). Sense dades de rondes al context (`roundCount`), cau al
+ * comportament clàssic.
  */
-function adjustedOpponentPoints(ctx: TiebreakerContext, entryId: string, mode: UnplayedMode): number[] {
+function adjustedTerms(ctx: TiebreakerContext, entryId: string, mode: UnplayedMode): TiebreakerTerm[] {
   const { roundCount, drawValue } = ctx;
-  if (roundCount === undefined || drawValue === undefined) return opponentPoints(ctx, entryId);
+  if (roundCount === undefined || drawValue === undefined) return opponentTerms(ctx, entryId, (id) => pointsOf(ctx, id));
 
   const adjusted = (id: string) => {
     const unplayed = Math.max(0, roundCount - (ctx.realGames?.get(id) ?? 0));
     return pointsOf(ctx, id) - (ctx.byePoints?.get(id) ?? 0) + unplayed * drawValue;
   };
 
-  const values = matchesOf(entryId, ctx.matches).flatMap((match) =>
-    opponentsIn(match, entryId).map((opponent) => adjusted(opponent.entryId))
-  );
-
+  const terms = opponentTerms(ctx, entryId, adjusted);
   if (mode === 'virtual') {
     const ownUnplayed = Math.max(0, roundCount - (ctx.realGames?.get(entryId) ?? 0));
-    for (let i = 0; i < ownUnplayed; i++) values.push(pointsOf(ctx, entryId));
+    for (let i = 0; i < ownUnplayed; i++) {
+      terms.push({ entryId: null, label: 'Oponent virtual', value: pointsOf(ctx, entryId), counted: true });
+    }
   }
-  return values;
+  return terms;
 }
 
-const sum = (values: number[]) => values.reduce((total, p) => total + p, 0);
+/** Descarta el millor i el pitjor valor, si n'hi ha almenys tres (Buchholz medià). */
+function trimmed(terms: TiebreakerTerm[]): TiebreakerTerm[] {
+  if (terms.length < 3) return terms;
+  const order = terms.map((_, i) => i).sort((a, b) => terms[a].value - terms[b].value);
+  const out = new Set([order[0], order[order.length - 1]]);
+  return terms.map((t, i) => (out.has(i) ? { ...t, counted: false } : t));
+}
 
-/** Suma sense el millor i el pitjor valor, si n'hi ha almenys tres. */
-function trimmedSum(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sum(sorted.length >= 3 ? sorted.slice(1, -1) : sorted);
+/** `compute` d'un desempat és la combinació del seu desglossament: així no poden divergir. */
+function computeFrom(explain: (ctx: TiebreakerContext, entryId: string) => TiebreakerExplanation) {
+  return (ctx: TiebreakerContext) => {
+    const values = emptyValues(ctx.entryIds);
+    for (const entryId of ctx.entryIds) values.set(entryId, valueOfExplanation(explain(ctx, entryId)));
+    return values;
+  };
 }
 
 function unplayedVariant(mode: UnplayedMode, median: boolean): TiebreakerDef {
   const half = mode === 'half';
   const base = median ? 'Buchholz medià' : 'Buchholz';
+  const explain = (ctx: TiebreakerContext, entryId: string): TiebreakerExplanation => {
+    const terms = adjustedTerms(ctx, entryId, mode);
+    return { terms: median ? trimmed(terms) : terms, combine: 'sum' };
+  };
   return {
     key: `${median ? 'median_buchholz' : 'buchholz'}_${mode}`,
     label: `${base} (${half ? 'no jugades = ½' : 'oponent virtual'})`,
@@ -65,14 +90,8 @@ function unplayedVariant(mode: UnplayedMode, median: boolean): TiebreakerDef {
     higherIsBetter: true,
     scopes: ['global', 'group'],
     opponentBased: true,
-    compute(ctx) {
-      const values = emptyValues(ctx.entryIds);
-      for (const entryId of ctx.entryIds) {
-        const points = adjustedOpponentPoints(ctx, entryId, mode);
-        values.set(entryId, median ? trimmedSum(points) : sum(points));
-      }
-      return values;
-    },
+    explain,
+    compute: computeFrom(explain),
   };
 }
 
@@ -80,6 +99,11 @@ export const buchholzHalf = unplayedVariant('half', false);
 export const buchholzVirtual = unplayedVariant('virtual', false);
 export const medianBuchholzHalf = unplayedVariant('half', true);
 export const medianBuchholzVirtual = unplayedVariant('virtual', true);
+
+const buchholzExplain = (ctx: TiebreakerContext, entryId: string): TiebreakerExplanation => ({
+  terms: opponentTerms(ctx, entryId, (id) => pointsOf(ctx, id)),
+  combine: 'sum',
+});
 
 /** Suma dels punts dels oponents. */
 export const buchholz: TiebreakerDef = {
@@ -90,14 +114,14 @@ export const buchholz: TiebreakerDef = {
   higherIsBetter: true,
   scopes: ['global', 'group'],
   opponentBased: true,
-  compute(ctx) {
-    const values = emptyValues(ctx.entryIds);
-    for (const entryId of ctx.entryIds) {
-      values.set(entryId, opponentPoints(ctx, entryId).reduce((sum, p) => sum + p, 0));
-    }
-    return values;
-  },
+  explain: buchholzExplain,
+  compute: computeFrom(buchholzExplain),
 };
+
+const medianExplain = (ctx: TiebreakerContext, entryId: string): TiebreakerExplanation => ({
+  terms: trimmed(opponentTerms(ctx, entryId, (id) => pointsOf(ctx, id))),
+  combine: 'sum',
+});
 
 /** Buchholz descartant el millor i el pitjor oponent. */
 export const medianBuchholz: TiebreakerDef = {
@@ -108,16 +132,26 @@ export const medianBuchholz: TiebreakerDef = {
   higherIsBetter: true,
   scopes: ['global', 'group'],
   opponentBased: true,
-  compute(ctx) {
-    const values = emptyValues(ctx.entryIds);
-    for (const entryId of ctx.entryIds) {
-      const points = opponentPoints(ctx, entryId).sort((a, b) => a - b);
-      // Amb menys de tres oponents no hi ha res a descartar.
-      const trimmed = points.length >= 3 ? points.slice(1, -1) : points;
-      values.set(entryId, trimmed.reduce((sum, p) => sum + p, 0));
+  explain: medianExplain,
+  compute: computeFrom(medianExplain),
+};
+
+const bergerExplain = (ctx: TiebreakerContext, entryId: string): TiebreakerExplanation => {
+  const terms: TiebreakerTerm[] = [];
+  for (const match of matchesOf(entryId, ctx.matches)) {
+    const own = match.participants.find((p) => p.entryId === entryId);
+    if (!own) continue;
+    const weight = own.outcome === 'win' || own.outcome === 'bye' ? 1 : own.outcome === 'draw' ? 0.5 : 0;
+    for (const opponent of opponentsIn(match, entryId)) {
+      terms.push({
+        entryId: opponent.entryId,
+        value: weight * pointsOf(ctx, opponent.entryId),
+        counted: true,
+        note: weight === 1 ? 'V' : weight === 0.5 ? 'E ×½' : 'D',
+      });
     }
-    return values;
-  },
+  }
+  return { terms, combine: 'sum' };
 };
 
 /** Sonneborn-Berger: punts dels oponents batuts, la meitat dels empatats. */
@@ -129,23 +163,8 @@ export const berger: TiebreakerDef = {
   higherIsBetter: true,
   scopes: ['global', 'group'],
   opponentBased: true,
-  compute(ctx) {
-    const values = emptyValues(ctx.entryIds);
-    for (const entryId of ctx.entryIds) {
-      let total = 0;
-      for (const match of matchesOf(entryId, ctx.matches)) {
-        const own = match.participants.find((p) => p.entryId === entryId);
-        if (!own) continue;
-        const weight = own.outcome === 'win' || own.outcome === 'bye' ? 1 : own.outcome === 'draw' ? 0.5 : 0;
-        if (weight === 0) continue;
-        for (const opponent of opponentsIn(match, entryId)) {
-          total += weight * pointsOf(ctx, opponent.entryId);
-        }
-      }
-      values.set(entryId, total);
-    }
-    return values;
-  },
+  explain: bergerExplain,
+  compute: computeFrom(bergerExplain),
 };
 
 /**

@@ -12,6 +12,8 @@ import { whatsappUrl } from '@/lib/phone';
 import { BotoWhatsApp, ConsentimentContacte, TelefonAmagat } from '@/components/ContacteTelefon';
 import { loadEntrantsWithContact, loadEntryMatches, loadEntryWordAnswers, loadLivePhaseIds, loadTags, loadVisibleRoundIds } from '@/lib/db-helpers';
 import { loadStandings } from '@/lib/standings-service';
+import { resolveTiebreaker } from '@/lib/pairing/tiebreakers';
+import { ancoraDesempat, ANCORES } from '@/lib/ancores';
 
 export const dynamic = 'force-dynamic';
 
@@ -96,7 +98,18 @@ export default async function JugadorDetallPage({
   }
 
   const etiquetaMetrica = (key: string) =>
-    METRIC_LABELS[key] ?? questions.find((q) => q.key === key)?.label ?? key;
+    METRIC_LABELS[key] ?? questions.find((q) => q.key === key)?.label ?? resolveTiebreaker(key)?.label ?? key;
+
+  // Cada valor destacat porta a la taula o llista d'on surt: els desempats a la seva
+  // taula (fila d'aquest jugador) i els bingos a la llista de bingos per jugador.
+  const desempatsFase = new Set(vista.tiebreakerKeys ?? []);
+  const hrefMetrica = (key: string, value: number): string | undefined => {
+    if (desempatsFase.has(key) && resolveTiebreaker(key)?.compute && key !== 'wins') {
+      return `/campionat/${id}/classificacio?t=desempats#${ancoraDesempat(key, pid)}`;
+    }
+    if (key === 'bingos' && value > 0) return `/campionat/${id}/estadistiques#${ANCORES.bingoJugador(pid)}`;
+    return undefined;
+  };
 
   const metriques = myStanding
     ? Object.entries(myStanding.metrics).filter(([key]) => key !== 'wins')
@@ -245,6 +258,7 @@ export default async function JugadorDetallPage({
               label={etiquetaMetrica(key)}
               value={key === 'spread' && value > 0 ? `+${formatNumber(value)}` : formatNumber(value)}
               sublabel={paraulesDestacades.get(key)}
+              href={hrefMetrica(key, value)}
               color={key === 'spread' ? (value > 0 ? 'green' : value < 0 ? 'red' : 'gray') : 'gray'}
             />
           ))}
@@ -312,7 +326,10 @@ function StatCard({
   value,
   sublabel,
   color = 'gray',
+  href,
 }: {
+  /** Si hi és, tota la targeta és l'enllaç a la taula o llista d'on surt el valor. */
+  href?: string;
   label: string;
   value: string;
   /** La paraula d'una pregunta "paraula + valor" (p.ex. la millor jugada). */
@@ -326,11 +343,17 @@ function StatCard({
     blue: 'text-accent-ink',
   }[color];
 
-  return (
-    <div className="bg-surface border border-border rounded-xl p-3 text-center">
+  const cos = (
+    <>
       <p className="text-[11px] font-semibold text-ink-3 uppercase tracking-wide mb-1">{label}</p>
       <p className={`font-display text-xl font-bold tabular-nums ${colorClass}`}>{value}</p>
       {sublabel && <p className="text-xs text-ink-3 mt-0.5 truncate">{sublabel}</p>}
-    </div>
+    </>
+  );
+  const base = 'block bg-surface border border-border rounded-xl p-3 text-center';
+  return href ? (
+    <a href={href} className={`${base} transition-colors hover:border-accent`}>{cos}</a>
+  ) : (
+    <div className={base}>{cos}</div>
   );
 }

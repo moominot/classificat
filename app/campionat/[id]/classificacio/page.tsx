@@ -18,6 +18,8 @@ import RanquingMetrica from './RanquingMetrica';
 import ClassificacioGeneral from './ClassificacioGeneral';
 import ClassificacioPerGrups from './ClassificacioPerGrups';
 import RanquingPartidaConjunta from './RanquingPartidaConjunta';
+import TaulesDesempats from './TaulesDesempats';
+import { buildTiebreakerTables } from '@/lib/tiebreaker-tables';
 import FiltresClassificacio from './FiltresClassificacio';
 
 export const dynamic = 'force-dynamic';
@@ -249,6 +251,7 @@ export default async function ClassificacioPage({
   const PESTANYES: { id: string; label: string }[] = [
     { id: 'general', label: 'General' },
     ...metriquesPestanyes,
+    ...(desempatsGeneral.length > 0 ? [{ id: 'desempats', label: 'Desempats' }] : []),
     ...(vista.teamStandings ? [{ id: 'equips', label: 'Equips' }] : []),
   ];
   const pestanya = PESTANYES.some((p) => p.id === sp.t) ? sp.t : 'general';
@@ -481,9 +484,15 @@ export default async function ClassificacioPage({
           )}
         </>
       ) : pestanya === 'general' && blocsGrups ? (
-        <ClassificacioPerGrups tournamentId={id} blocs={blocsGrups} desempats={desempatsGeneral} filtre={filtreClassificacio} />
+        <ClassificacioPerGrups tournamentId={id} blocs={blocsGrups} desempats={desempatsGeneral} filtre={filtreClassificacio} hrefDesempats={hrefFor({ t: 'desempats' })} />
       ) : pestanya === 'general' ? (
-        <ClassificacioGeneral tournamentId={id} standings={standingsFiltrats} desempats={desempatsGeneral} filtre={filtreClassificacio} />
+        <ClassificacioGeneral tournamentId={id} standings={standingsFiltrats} desempats={desempatsGeneral} filtre={filtreClassificacio} hrefDesempats={hrefFor({ t: 'desempats' })} />
+      ) : pestanya === 'desempats' ? (
+        <TaulesDesempats
+          tournamentId={id}
+          taules={buildTiebreakerTables(vista).filter((t) => desempatsGeneral.some((d) => d.key === t.key))}
+          entryIdsVisibles={hiHaFiltre ? new Set(standingsFiltrats.map((x) => x.entryId)) : null}
+        />
       ) : pestanya === 'partida-conjunta' ? (
         <RanquingPartidaConjunta
           tournamentId={id}

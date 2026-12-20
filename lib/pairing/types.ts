@@ -168,6 +168,25 @@ export interface TeamStanding {
  * Cada desempat és un mòdul registrat, no una branca d'un `switch`
  * (docs/pla-rols.md §11.3). Afegir-ne un és afegir un fitxer.
  */
+/** Un sumand d'un desempat: «d'on surt» una part del número (p. ex. els punts d'un rival al Buchholz). */
+export interface TiebreakerTerm {
+  /** El rival (o la partida) que l'origina; `null` per a un sumand sense rival (oponent virtual, bye). */
+  entryId: string | null;
+  /** Només quan no hi ha `entryId` (p. ex. «Oponent virtual», «Bye»). */
+  label?: string;
+  value: number;
+  /** Fals si el valor es descarta (el millor i el pitjor al Buchholz medià). */
+  counted: boolean;
+  /** Aclariment curt: «V», «E», «D», «×½»... */
+  note?: string;
+}
+
+export interface TiebreakerExplanation {
+  terms: TiebreakerTerm[];
+  /** Com es combinen els sumands comptats: suma o mitjana. */
+  combine: 'sum' | 'avg';
+}
+
 export interface TiebreakerDef {
   key: string;
   label: string;
@@ -190,6 +209,12 @@ export interface TiebreakerDef {
    * classificació.
    */
   resolveGroup?(entryIds: string[], ctx: TiebreakerContext): Map<string, number>;
+  /**
+   * Desglossa el valor d'una inscripció en sumands, per mostrar «d'on surt» el
+   * número. `compute` n'és la combinació (suma o mitjana dels `counted`), i una
+   * prova ho verifica per a cada desempat.
+   */
+  explain?(ctx: TiebreakerContext, entryId: string): TiebreakerExplanation;
 }
 
 export interface TiebreakerContext {
@@ -211,6 +236,8 @@ export interface TiebreakerContext {
   byePoints?: Map<string, number>;
   /** Partides reals (no byes) amb resultat de cada inscripció. */
   realGames?: Map<string, number>;
+  /** Diferència de punts que suma cada bye (per desglossar l'spread). */
+  byeSpread?: number;
 }
 
 /** Un desempat és aplicable a una fase? (§12.10) */
