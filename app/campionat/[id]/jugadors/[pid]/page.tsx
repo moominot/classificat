@@ -10,7 +10,9 @@ import GeneraRecuperacio from '@/components/GeneraRecuperacio';
 import { canContact, getMeetup, meetupsEnabled, plannedMatchIds } from '@/lib/meetups';
 import { whatsappUrl } from '@/lib/phone';
 import { BotoWhatsApp, ConsentimentContacte, TelefonAmagat } from '@/components/ContacteTelefon';
-import { loadEntrantsWithContact, loadEntryMatches, loadEntryWordAnswers, loadLivePhaseIds, loadTags, loadVisibleRoundIds } from '@/lib/db-helpers';
+import { loadEntrantsWithContact, loadEntryAnswerList, loadEntryMatches, loadEntryWordAnswers, loadLivePhaseIds, loadTags, loadVisibleRoundIds } from '@/lib/db-helpers';
+import ExplicacioDesempats from '@/components/ExplicacioDesempats';
+import { buildTiebreakerTables } from '@/lib/tiebreaker-tables';
 import { loadStandings } from '@/lib/standings-service';
 import { resolveTiebreaker } from '@/lib/pairing/tiebreakers';
 import { ancoraDesempat, ANCORES } from '@/lib/ancores';
@@ -53,11 +55,12 @@ export default async function JugadorDetallPage({
   const nomPerEntry = new Map(inscrits.map((e) => [e.id, e.displayName]));
 
   const livePhaseIds = canManage ? [] : await loadLivePhaseIds(id);
-  const [vista, partidesReals, paraulesDestacades, visiblesIds] = await Promise.all([
+  const [vista, partidesReals, paraulesDestacades, visiblesIds, respostes] = await Promise.all([
     loadStandings(id, { canManage }),
     loadEntryMatches(id, pid),
     loadEntryWordAnswers(id, pid, { onlyClosedRounds: !canManage, livePhaseIds }),
     canManage ? null : loadVisibleRoundIds(id, livePhaseIds),
+    loadEntryAnswerList(id, pid, { onlyClosedRounds: !canManage, livePhaseIds }),
   ]);
 
   // Una ronda sense resultats publicats és, per a qui no gestiona, com si no
@@ -100,15 +103,33 @@ export default async function JugadorDetallPage({
   const etiquetaMetrica = (key: string) =>
     METRIC_LABELS[key] ?? questions.find((q) => q.key === key)?.label ?? resolveTiebreaker(key)?.label ?? key;
 
-  // Cada valor destacat porta a la taula o llista d'on surt: els desempats a la seva
-  // taula (fila d'aquest jugador) i els bingos a la llista de bingos per jugador.
-  const desempatsFase = new Set(vista.tiebreakerKeys ?? []);
-  const hrefMetrica = (key: string, value: number): string | undefined => {
-    if (desempatsFase.has(key) && resolveTiebreaker(key)?.compute && key !== 'wins') {
-      return `/campionat/${id}/classificacio?t=desempats#${ancoraDesempat(key, pid)}`;
-    }
-    if (key === 'bingos' && value > 0) return `/campionat/${id}/estadistiques#${ANCORES.bingoJugador(pid)}`;
-    return undefined;
+  // D'on surten els números d'aquest jugador: una taula per cada desempat de la fase
+  // (rivals i punts que hi aporten), amb la visibilitat de qui mira.
+  const taulesDesempat = buildTiebreakerTables(vista)
+    .filter((t) => t.desglossat)
+    .map((t) => ({ ...t, fila: t.rows.find((r) => r.entryId === pid) }))
+    .filter((t): t is typeof t & { fila: NonNullable<typeof t.fila> } => !!t.fila && t.fila.terms.length > 0);
+  const claus_taules = new Set(taulesDesempat.map((t) => t.key));
+
+  // Llistes: les jugades (paraula + punts) de cada pregunta i els bingos de cada partida.
+  const partidaPerId = new Map(partides.map((p) => [p.matchId, p]));
+  const rival = (matchId: string) =>
+    partidaPerId.get(matchId)?.opponents.map((o) => nomPerEntry.get(o.entryId) ?? '?').join(', ') ?? '';
+  const llistesJugades = [...new Set(respostes.filter((r) => r.type === 'wordvalue' && r.text).map((r) => r.key))].map((key) => {
+    const items = respostes
+      .filter((r) => r.key === key && r.text)
+      .sort((x, y) => (y.value ?? 0) - (x.value ?? 0) || x.roundNumber - y.roundNumber);
+    return { key, label: respostes.find((r) => r.key === key)!.label, items };
+  });
+  const bingosPartides = respostes.filter((r) => r.key === 'bingos' && r.value !== null);
+  const totalBingos = bingosPartides.reduce((sum, r) => sum + (r.value ?? 0), 0);
+
+  // Cada valor destacat és ell mateix l'enllaç a la taula o llista d'on surt, dins d'aquesta fitxa.
+  const hrefMetrica = (key: string): string | undefined => {
+    if (claus_taules.has(key)) return `#${ancoraDesempat(key)}`;
+    if (key === 'bingos' && totalBingos > 0) return `#${ANCORES.bingos}`;
+    if (llistesJugades.some((l) => l.key === key)) return `#${ANCORES.jugades(key)}`;
+    return `#${ANCORES.partidesJugades}`; // la resta de mètriques surten de les partides
   };
 
   const metriques = myStanding
@@ -245,9 +266,9 @@ export default async function JugadorDetallPage({
 
       {myStanding && myStanding.gamesPlayed > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <StatCard label="Partides" value={myStanding.gamesPlayed.toString()} />
-          <StatCard label="Victòries" value={myStanding.wins.toString()} color="green" />
-          <StatCard label="Derrotes" value={myStanding.losses.toString()} color="red" />
+          <StatCard label="Partides" value={myStanding.gamesPlayed.toString()} href={`#${ANCORES.partidesJugades}`} />
+          <StatCard label="Victòries" value={myStanding.wins.toString()} color="green" href={`#${ANCORES.partidesJugades}`} />
+          <StatCard label="Derrotes" value={myStanding.losses.toString()} color="red" href={`#${ANCORES.partidesJugades}`} />
           {/*
             Les mètriques no són una llista fixa: surten de la configuració de
             les preguntes (docs/pla-rols.md §12.1 i §15.3).
@@ -258,7 +279,7 @@ export default async function JugadorDetallPage({
               label={etiquetaMetrica(key)}
               value={key === 'spread' && value > 0 ? `+${formatNumber(value)}` : formatNumber(value)}
               sublabel={paraulesDestacades.get(key)}
-              href={hrefMetrica(key, value)}
+              href={hrefMetrica(key)}
               color={key === 'spread' ? (value > 0 ? 'green' : value < 0 ? 'red' : 'gray') : 'gray'}
             />
           ))}
@@ -266,7 +287,8 @@ export default async function JugadorDetallPage({
       )}
 
       {millorPartida && (
-        <Card>
+        <a href={`#${ANCORES.partidesJugades}`} className="block">
+        <Card className="transition-colors hover:border-accent">
           <CardHeader>
             <CardTitle>Millor partida</CardTitle>
           </CardHeader>
@@ -280,10 +302,110 @@ export default async function JugadorDetallPage({
             </p>
           </div>
         </Card>
+        </a>
+      )}
+
+      {llistesJugades.map((l) => (
+        <Card key={l.key} id={ANCORES.jugades(l.key)} padding={false} className="scroll-mt-28 overflow-hidden">
+          <div className="px-4 py-3 border-b border-border">
+            <h3 className="font-semibold text-sm text-ink">
+              {l.label}
+              <span className="text-ink-3 font-normal ml-2">({l.items.length})</span>
+            </h3>
+          </div>
+          <ol className="divide-y divide-border">
+            {l.items.map((r, i) => (
+              <li key={`${r.matchId}-${i}`} id={`${ANCORES.jugades(l.key)}-${i}`} className="scroll-mt-28 target:bg-accent-tint">
+                <Link href={`/campionat/${id}/partida/${r.matchId}`} className="px-4 py-2.5 flex items-center gap-3 hover:bg-surface-2 transition-colors">
+                  <span className="w-5 text-xs text-ink-3 tabular-nums">{i + 1}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="font-semibold uppercase tracking-wide text-ink">{r.text}</span>
+                    <span className="block text-xs text-ink-3">Ronda {r.roundNumber}{rival(r.matchId) && ` · vs ${rival(r.matchId)}`}</span>
+                  </span>
+                  <span className="font-display font-bold tabular-nums">{r.value ?? '—'}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      ))}
+
+      {totalBingos > 0 && (
+        <Card id={ANCORES.bingos} padding={false} className="scroll-mt-28 overflow-hidden">
+          <div className="px-4 py-3 border-b border-border">
+            <h3 className="font-semibold text-sm text-ink">
+              Bingos de cada partida
+              <span className="text-ink-3 font-normal ml-2">({totalBingos} en total)</span>
+            </h3>
+          </div>
+          <ul className="divide-y divide-border">
+            {bingosPartides.map((r) => (
+              <li key={r.matchId} id={`${ANCORES.bingos}-${r.matchId}`} className="scroll-mt-28 target:bg-accent-tint">
+                <Link href={`/campionat/${id}/partida/${r.matchId}`} className="px-4 py-2.5 flex items-center gap-3 hover:bg-surface-2 transition-colors">
+                  <span className="w-12 text-xs text-ink-3 tabular-nums whitespace-nowrap">R{r.roundNumber}</span>
+                  <span className="flex-1 min-w-0 text-sm text-ink">{rival(r.matchId) ? `vs ${rival(r.matchId)}` : 'Partida'}</span>
+                  <span className="font-display font-bold tabular-nums">{r.value}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {taulesDesempat.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="font-display font-bold text-ink">D&apos;on surten els números</h2>
+            <p className="text-sm text-ink-3">Una taula per cada desempat de la classificació, amb el que hi aporta cada partida.</p>
+          </div>
+          {taulesDesempat.map((t) => (
+            <Card key={t.key} id={ancoraDesempat(t.key)} padding={false} className="scroll-mt-28 overflow-hidden">
+              <div className="px-4 py-3 border-b border-border flex items-baseline justify-between gap-3">
+                <h3 className="font-semibold text-sm text-ink">{t.label}</h3>
+                <span className="font-display text-xl font-bold text-ink tabular-nums">
+                  {t.key === 'spread' && t.fila.value > 0 ? `+${formatNumber(t.fila.value)}` : formatNumber(t.fila.value)}
+                </span>
+              </div>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-[11px] uppercase tracking-wide text-ink-3 border-b border-border">
+                    <th className="px-4 py-2 font-semibold">Partida</th>
+                    <th className="px-2 py-2 font-semibold">Res.</th>
+                    <th className="px-4 py-2 font-semibold text-right">{t.key === 'spread' ? 'Dif.' : t.key.includes('buchholz') || t.key === 'berger' ? 'Punts' : 'Valor'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border tabular-nums">
+                  {t.fila.terms.map((x, k) => (
+                    <tr key={k} className={x.counted ? '' : 'line-through opacity-60'}>
+                      <td className="px-4 py-2">
+                        {x.entryId ? (
+                          <Link href={`/campionat/${id}/jugadors/${x.entryId}`} className="text-ink hover:text-accent-ink">{x.label}</Link>
+                        ) : (
+                          <span className="text-ink-2">{x.label || '—'}</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-2 text-ink-3">{x.note ?? ''}</td>
+                      <td className="px-4 py-2 text-right text-ink">{t.key === 'spread' && x.value > 0 ? `+${formatNumber(x.value)}` : formatNumber(x.value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-border font-semibold text-ink">
+                    <td className="px-4 py-2" colSpan={2}>{t.combine === 'avg' ? 'Mitjana' : 'Total'}</td>
+                    <td className="px-4 py-2 text-right">{t.key === 'spread' && t.fila.value > 0 ? `+${formatNumber(t.fila.value)}` : formatNumber(t.fila.value)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+              <div className="px-4 py-2 border-t border-border">
+                <ExplicacioDesempats desempats={[{ key: t.key, label: t.label, description: t.description }]} />
+              </div>
+            </Card>
+          ))}
+        </section>
       )}
 
       {pendents.length > 0 && (
-        <Card padding={false} className="overflow-hidden">
+        <Card id={ANCORES.partidesPendents} padding={false} className="overflow-hidden scroll-mt-28">
           <div className="px-4 py-3 border-b border-border">
             <h3 className="font-semibold text-sm text-ink">
               Partides pendents
@@ -296,7 +418,7 @@ export default async function JugadorDetallPage({
         </Card>
       )}
 
-      <Card padding={false}>
+      <Card id={ANCORES.partidesJugades} padding={false} className="scroll-mt-28">
         <div className="px-4 py-3 border-b border-border">
           <h3 className="font-semibold text-sm text-ink">
             Partides jugades

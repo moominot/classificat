@@ -255,6 +255,10 @@ export default async function ClassificacioPage({
     ...(vista.teamStandings ? [{ id: 'equips', label: 'Equips' }] : []),
   ];
   const pestanya = PESTANYES.some((p) => p.id === sp.t) ? sp.t : 'general';
+  // «Desempats» té una sub-pestanya per cada desempat de la fase.
+  const clausDesempats = desempatsGeneral.map((d) => d.key);
+  const desempatActiu = clausDesempats.includes(sp.d) ? sp.d : clausDesempats[0];
+  const hrefsDesempats = () => Object.fromEntries(clausDesempats.map((k) => [k, hrefFor({ t: 'desempats', d: k })]));
 
   // L'historial (una fila per ronda jugada) només cal per a la pestanya
   // d'una mètrica concreta: és l'única que en treu profit (§15.3).
@@ -316,13 +320,16 @@ export default async function ClassificacioPage({
 
   // Un únic constructor d'enllaç perquè pestanya/ronda/fase/cerca es puguin
   // combinar sense que triar-ne un esborri els altres.
-  function hrefFor(overrides: { t?: string; f?: string | null; r?: number | null; v?: 'jugador' | null; clearFilters?: boolean }) {
+  function hrefFor(overrides: { t?: string; d?: string; f?: string | null; r?: number | null; v?: 'jugador' | null; clearFilters?: boolean }) {
     const vistaJugador = overrides.v !== undefined ? overrides.v === 'jugador' : veureComJugador;
     const params = new URLSearchParams();
     const t = overrides.t ?? pestanya;
     const f = overrides.f !== undefined ? overrides.f : overrides.clearFilters ? null : faseSeleccionada;
     const r = overrides.r !== undefined ? overrides.r : rondaSeleccionada;
     if (t && t !== 'general') params.set('t', t);
+    // Sub-pestanya de «Desempats»: el primer desempat és el per defecte.
+    const d = t === 'desempats' ? (overrides.d ?? desempatActiu) : null;
+    if (d && d !== clausDesempats[0]) params.set('d', d);
     if (f) params.set('f', f);
     if (r !== null && r !== maxRonda) params.set('r', String(r));
     if (vistaJugador) params.set('v', 'jugador');
@@ -484,13 +491,15 @@ export default async function ClassificacioPage({
           )}
         </>
       ) : pestanya === 'general' && blocsGrups ? (
-        <ClassificacioPerGrups tournamentId={id} blocs={blocsGrups} desempats={desempatsGeneral} filtre={filtreClassificacio} hrefDesempats={hrefFor({ t: 'desempats' })} />
+        <ClassificacioPerGrups tournamentId={id} blocs={blocsGrups} desempats={desempatsGeneral} filtre={filtreClassificacio} hrefsDesempats={hrefsDesempats()} />
       ) : pestanya === 'general' ? (
-        <ClassificacioGeneral tournamentId={id} standings={standingsFiltrats} desempats={desempatsGeneral} filtre={filtreClassificacio} hrefDesempats={hrefFor({ t: 'desempats' })} />
+        <ClassificacioGeneral tournamentId={id} standings={standingsFiltrats} desempats={desempatsGeneral} filtre={filtreClassificacio} hrefsDesempats={hrefsDesempats()} />
       ) : pestanya === 'desempats' ? (
         <TaulesDesempats
           tournamentId={id}
           taules={buildTiebreakerTables(vista).filter((t) => desempatsGeneral.some((d) => d.key === t.key))}
+          actiu={desempatActiu}
+          hrefs={hrefsDesempats()}
           entryIdsVisibles={hiHaFiltre ? new Set(standingsFiltrats.map((x) => x.entryId)) : null}
         />
       ) : pestanya === 'partida-conjunta' ? (

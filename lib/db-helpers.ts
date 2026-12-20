@@ -482,6 +482,71 @@ async function loadWordAnswers(
   return best;
 }
 
+/** Una resposta d'un jugador a una partida (bingos o una jugada), per a les llistes de la seva fitxa. */
+export interface EntryAnswer {
+  matchId: string;
+  roundId: string;
+  roundNumber: number;
+  /** `bingos` o la clau d'una pregunta «paraula + valor» (p. ex. `best_word`). */
+  key: string;
+  label: string;
+  type: 'value' | 'wordvalue';
+  text: string | null;
+  value: number | null;
+}
+
+/**
+ * Les respostes de bingos i de jugades (paraula + punts) d'un jugador, partida
+ * a partida. Amb `onlyClosedRounds`, només les rondes que qui mira pot veure.
+ */
+export async function loadEntryAnswerList(
+  tournamentId: string,
+  entryId: string,
+  opts: { onlyClosedRounds?: boolean; livePhaseIds?: string[] } = {}
+): Promise<EntryAnswer[]> {
+  const questions = await db
+    .select({ id: questionDefinitions.id, key: questionDefinitions.key, label: questionDefinitions.label, type: questionDefinitions.type })
+    .from(questionDefinitions)
+    .where(eq(questionDefinitions.tournamentId, tournamentId));
+  const wanted = questions.filter((q) => q.type === 'wordvalue' || q.key === 'bingos');
+  if (wanted.length === 0) return [];
+
+  const visibleIds = opts.onlyClosedRounds ? await loadVisibleRoundIds(tournamentId, opts.livePhaseIds) : null;
+  const byId = new Map(wanted.map((q) => [q.id, q]));
+
+  const rows = await db
+    .select({
+      questionId: matchAnswers.questionId,
+      textValue: matchAnswers.textValue,
+      numberValue: matchAnswers.numberValue,
+      matchId: matches.id,
+      roundId: matches.roundId,
+      roundNumber: rounds.number,
+    })
+    .from(matchAnswers)
+    .innerJoin(matchParticipants, eq(matchParticipants.id, matchAnswers.participantId))
+    .innerJoin(matches, eq(matches.id, matchParticipants.matchId))
+    .innerJoin(rounds, eq(rounds.id, matches.roundId))
+    .where(and(eq(matchParticipants.entryId, entryId), inArray(matchAnswers.questionId, wanted.map((q) => q.id))));
+
+  return rows
+    .filter((r) => !visibleIds || visibleIds.has(r.roundId))
+    .map((r) => {
+      const q = byId.get(r.questionId)!;
+      return {
+        matchId: r.matchId,
+        roundId: r.roundId,
+        roundNumber: r.roundNumber,
+        key: q.key,
+        label: q.label,
+        type: q.type as 'value' | 'wordvalue',
+        text: r.textValue,
+        value: r.numberValue,
+      };
+    })
+    .sort((a, b) => a.roundNumber - b.roundNumber);
+}
+
 /** La paraula de cada pregunta wordvalue d'un únic jugador (per als destacats). */
 export async function loadEntryWordAnswers(
   tournamentId: string,

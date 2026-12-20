@@ -15,10 +15,16 @@ const signed = (key: string, n: number) => (key === 'spread' && n > 0 ? `+${nf(n
 export default function TaulesDesempats({
   tournamentId,
   taules,
+  actiu,
+  hrefs,
   entryIdsVisibles,
 }: {
   tournamentId: string;
   taules: TaulaDesempat[];
+  /** Desempat de la sub-pestanya triada. */
+  actiu: string;
+  /** Enllaç de cada sub-pestanya (conserva fase, ronda i filtres). */
+  hrefs: Record<string, string>;
   /** Si hi ha filtre de cerca, només aquests jugadors. */
   entryIdsVisibles?: Set<string> | null;
 }) {
@@ -28,23 +34,27 @@ export default function TaulesDesempats({
 
   return (
     <div className="space-y-5">
-      {taules.some((t) => t.rows.some((r) => r.empatAPunts)) && (
-        <p className="text-xs text-ink-3">La barra de color marca els jugadors empatats a punts: és on el desempat pot decidir.</p>
-      )}
-      <nav aria-label="Desempats" className="flex flex-wrap gap-1.5 text-xs">
+      {/* Una sub-pestanya per cada desempat: se'n veu una taula cada vegada. */}
+      <nav aria-label="Desempats" className="flex gap-1.5 overflow-x-auto pb-1">
         {taules.map((t) => (
-          <a key={t.key} href={`#${ancoraDesempat(t.key)}`} className="px-2.5 py-1 rounded-full bg-surface-2 text-ink-2 hover:text-ink font-medium">
+          <Link
+            key={t.key}
+            href={hrefs[t.key] ?? '#'}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+              t.key === actiu ? 'bg-accent text-surface' : 'bg-surface-2 text-ink-2 hover:text-ink'
+            }`}
+          >
             {t.label}
-          </a>
+          </Link>
         ))}
       </nav>
 
-      {taules.map((t, i) => {
+      {taules.filter((t) => t.key === actiu).map((t) => {
         const files = entryIdsVisibles ? t.rows.filter((r) => entryIdsVisibles.has(r.entryId)) : t.rows;
         return (
           <section key={t.key} id={ancoraDesempat(t.key)} className="scroll-mt-28 space-y-2">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <CardTitle>{i + 1}. {t.label}</CardTitle>
+              <CardTitle>{t.label}</CardTitle>
               <span className="text-xs text-ink-3">{t.higherIsBetter ? 'Més és millor' : 'Menys és millor'}</span>
             </div>
             <ExplicacioDesempats desempats={[{ key: t.key, label: t.label, description: t.description }]} />
@@ -88,6 +98,9 @@ export default function TaulesDesempats({
                 ))}
               </ul>
             </Card>
+            {files.some((f) => f.empatAPunts) && (
+              <p className="text-xs text-ink-3">La barra de color marca els jugadors empatats a punts: és on el desempat pot decidir.</p>
+            )}
           </section>
         );
       })}

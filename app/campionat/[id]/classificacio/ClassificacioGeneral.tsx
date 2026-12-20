@@ -33,14 +33,14 @@ export default function ClassificacioGeneral({
   standings,
   desempats,
   filtre,
-  hrefDesempats,
+  hrefsDesempats,
 }: {
   tournamentId: string;
   standings: StandingRow[];
   desempats: DesempatCol[];
   filtre?: FiltreCol;
-  /** Enllaç a la pestanya «Desempats» (amb els mateixos filtres): cada valor hi porta a la seva fila. */
-  hrefDesempats?: string;
+  /** Per cada desempat, l'enllaç a la seva sub-pestanya de «Desempats» (amb els mateixos filtres): cada valor hi porta a la seva fila. */
+  hrefsDesempats?: Record<string, string>;
 }) {
   const [oberts, setOberts] = useState<Set<string>>(new Set());
 
@@ -80,8 +80,8 @@ export default function ClassificacioGeneral({
                 <th className="px-2 py-2 font-semibold text-right">Punts</th>
                 {desempats.map((d) => (
                   <th key={d.key} className="px-2 py-2 font-semibold text-right whitespace-nowrap">
-                    {hrefDesempats ? (
-                      <a href={`${hrefDesempats}#${ancoraDesempat(d.key)}`} className="uppercase hover:text-accent-ink transition-colors">{d.label}</a>
+                    {hrefsDesempats?.[d.key] ? (
+                      <a href={`${hrefsDesempats[d.key]}#${ancoraDesempat(d.key)}`} className="uppercase hover:text-accent-ink transition-colors">{d.label}</a>
                     ) : d.label}
                   </th>
                 ))}
@@ -113,8 +113,8 @@ export default function ClassificacioGeneral({
                   </td>
                   {desempats.map((d) => (
                     <td key={d.key} className="px-2 py-2.5 text-right tabular-nums text-ink-2">
-                      {hrefDesempats ? (
-                        <a href={`${hrefDesempats}#${ancoraDesempat(d.key, s.entryId)}`} className="hover:text-accent-ink transition-colors">
+                      {hrefsDesempats?.[d.key] ? (
+                        <a href={`${hrefsDesempats[d.key]}#${ancoraDesempat(d.key, s.entryId)}`} className="hover:text-accent-ink transition-colors">
                           {formatMetric(d.key, s.metrics[d.key] ?? 0)}
                         </a>
                       ) : formatMetric(d.key, s.metrics[d.key] ?? 0)}
@@ -179,8 +179,8 @@ export default function ClassificacioGeneral({
                     <div className="px-4 py-2.5 text-xs text-ink-3">Filtre: {filtre.criteris.join(' · ')}</div>
                   )}
                   {desempats.map((d) => (
-                    hrefDesempats ? (
-                      <a key={d.key} href={`${hrefDesempats}#${ancoraDesempat(d.key, s.entryId)}`} className="flex items-center justify-between px-4 py-2.5 hover:bg-surface-2 transition-colors">
+                    hrefsDesempats?.[d.key] ? (
+                      <a key={d.key} href={`${hrefsDesempats[d.key]}#${ancoraDesempat(d.key, s.entryId)}`} className="flex items-center justify-between px-4 py-2.5 hover:bg-surface-2 transition-colors">
                         <span className="text-sm text-ink-2">{d.label}</span>
                         <span className="font-semibold text-ink tabular-nums">{formatMetric(d.key, s.metrics[d.key] ?? 0)}</span>
                       </a>

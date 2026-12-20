@@ -107,7 +107,7 @@ export const MANUAL_JUGADOR: Seccio[] = [
       {
         titol: 'En directe',
         text: [
-          'A la pestanya **Desempats** hi ha una taula per cada desempat (Buchholz, Buchholz medià, Sonneborn-Berger…) amb **d’on surt cada número**: els rivals que hi aporten i quant. Prem un valor de la classificació, de la teva fitxa o d’Estadístiques (targetes i rècords) i et porta directament a la taula o llista on surt.',
+          'La pestanya **Desempats** té una sub-pestanya per cada desempat (Buchholz, Buchholz medià, Sonneborn-Berger…) amb **d’on surt el número** de cada jugador. A la **fitxa de cada jugador** hi ha, a més, les seves millors jugades, els bingos de cada partida i una taula per desempat amb el que hi aporta cada partida. Prem qualsevol valor destacat (de la classificació o de la fitxa) i et porta a la taula o llista d’on surt.',
           'A **Classificació** veus la teva posició i els punts, i es posa al dia sola. Si dos jugadors empaten, hi ha una explicació dels **desempats** a la mateixa pàgina.',
         ],
         media: [{ tipus: 'img', fitxer: 'jugador-classificacio', alt: 'Classificació al mòbil', mobil: true }],

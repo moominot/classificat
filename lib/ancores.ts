@@ -16,5 +16,10 @@ export const ANCORES = {
   bingoPartida: (matchId: string) => `bingos-${matchId}`,
   bingoJugador: (entryId: string) => `bingos-jugador-${entryId}`,
   jugadors: 'jugador-per-jugador',
+  // Fitxa del jugador
+  bingos: 'bingos',
+  jugades: (key: string) => `jugades-${key.replace(/[^a-zA-Z0-9_-]/g, '-')}`,
+  partidesJugades: 'partides-jugades',
+  partidesPendents: 'partides-pendents',
   jugador: (entryId: string) => `jugador-${entryId}`,
 } as const;

@@ -14,18 +14,18 @@ export default function ClassificacioPerGrups({
   blocs,
   desempats,
   filtre,
-  hrefDesempats,
+  hrefsDesempats,
 }: {
   tournamentId: string;
   blocs: GroupBlock<StandingRow>[];
   desempats: DesempatCol[];
   filtre?: FiltreCol;
-  hrefDesempats?: string;
+  hrefsDesempats?: Record<string, string>;
 }) {
   // Al final de l'eliminatòria cada grup és una posició: una capçalera per
   // jugador no aporta res, i la taula única ja té les posicions contínues.
   if (blocs.every((b) => b.tag !== null && b.rows.length === 1)) {
-    return <ClassificacioGeneral tournamentId={tournamentId} standings={blocs.flatMap((b) => b.rows)} desempats={desempats} filtre={filtre} hrefDesempats={hrefDesempats} />;
+    return <ClassificacioGeneral tournamentId={tournamentId} standings={blocs.flatMap((b) => b.rows)} desempats={desempats} filtre={filtre} hrefsDesempats={hrefsDesempats} />;
   }
 
   // El bloc «Sense grup» no compta per decidir quin és l'últim grup.
@@ -46,7 +46,7 @@ export default function ClassificacioPerGrups({
                 jugador{bloc.rows.length !== 1 ? 's' : ''}
               </span>
             </header>
-            <ClassificacioGeneral tournamentId={tournamentId} standings={bloc.rows} desempats={desempats} filtre={filtre} hrefDesempats={hrefDesempats} />
+            <ClassificacioGeneral tournamentId={tournamentId} standings={bloc.rows} desempats={desempats} filtre={filtre} hrefsDesempats={hrefsDesempats} />
           </section>
         );
       })}

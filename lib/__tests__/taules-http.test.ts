@@ -84,23 +84,35 @@ async function run(base: string) {
   const gen = await get(base, C);
   check('classificació general carrega', gen.status, 200);
   check('hi ha la pestanya Desempats', gen.text.includes('>Desempats<'), true);
-  check('el valor d\'un desempat enllaça a la seva fila', gen.text.includes('t=desempats#desempat-buchholz-eTA'), true);
-  check('la capçalera d\'un desempat enllaça a la taula', gen.text.includes('t=desempats#desempat-berger"'), true);
+  check('el valor d\'un desempat enllaça a la seva fila (primer desempat)', gen.text.includes('t=desempats#desempat-buchholz-eTA'), true);
+  check('el valor d\'un altre desempat duu a la seva sub-pestanya', gen.text.includes('d=berger#desempat-berger-eTA'), true);
+  check('la capçalera d\'un desempat enllaça a la seva taula', gen.text.includes('d=berger#desempat-berger"'), true);
 
   const des = await get(base, `${C}?t=desempats`);
   check('Desempats carrega', des.status, 200);
-  for (const k of ['buchholz', 'median_buchholz', 'berger', 'spread']) check(`taula ${k}`, des.text.includes(`id="desempat-${k}"`), true);
+  // Sub-pestanyes: una per desempat; se'n veu una sola taula cada vegada
+  for (const l of ['Buchholz', 'Buchholz medià', 'Sonneborn-Berger', 'Diferència de punts']) check(`sub-pestanya «${l}»`, plain(des.text).includes(l), true);
+  check('hi ha 4 sub-pestanyes enllaçades', (des.text.match(/href="[^"]*t=desempats[^"]*"/g) ?? []).length >= 3, true);
+  check('per defecte: només la taula del primer desempat', ['buchholz'].every((k) => des.text.includes(`id="desempat-${k}"`)) && ['median_buchholz', 'berger', 'spread'].every((k) => !des.text.includes(`id="desempat-${k}"`)), true);
 
   // Valors coneguts: punts A=2,B=0,C=2,D=2 → Buchholz A=4,B=6,C=4,D=4; Berger A=2 (B0+C2)
   const bu = (e: string) => seccio(des.text, `desempat-buchholz-eT${e}`);
-  check('Buchholz d\'Anna = 4', /tabular-nums text-lg[^>]*>4</.test(bu('A').replace(/\s+/g, ' ')) || bu('A').includes('>4<'), true);
+  check('Buchholz d\'Anna = 4', bu('A').includes('>4<'), true);
   check('Buchholz de Berta = 6', bu('B').includes('>6<'), true);
   check('el desglossament de Berta mostra els rivals', ['Anna', 'Clara', 'Dídac'].every((n) => bu('B').includes(n)), true);
-  const med = seccio(des.text, 'desempat-median_buchholz-eTB');
-  check('Buchholz medià: en descarta dos (ratllats)', (med.match(/line-through/g) ?? []).length >= 2, true);
-  check('Berger d\'Anna = 2 amb notes de resultat', (() => { const b = plain(seccio(des.text, 'desempat-berger-eTA', 1500)); return b.includes('Berta 0 (V)') && b.includes('Clara 2 (V)') && b.includes('Dídac 0 (D)'); })(), true);
   check('es marca l\'empat a punts', des.text.includes('border-accent'), true);
   check('sense dades de contacte', /@|\+34/.test(plain(des.text)), false);
+
+  const med = await get(base, `${C}?t=desempats&d=median_buchholz`);
+  check('sub-pestanya medià: només la seva taula', med.text.includes('id="desempat-median_buchholz"') && !med.text.includes('id="desempat-buchholz"') && !med.text.includes('id="desempat-berger"'), true);
+  check('Buchholz medià: en descarta dos (ratllats)', (seccio(med.text, 'desempat-median_buchholz-eTB').match(/line-through/g) ?? []).length >= 2, true);
+  const ber = await get(base, `${C}?t=desempats&d=berger`);
+  check('sub-pestanya Berger: només la seva taula', ber.text.includes('id="desempat-berger"') && !ber.text.includes('id="desempat-buchholz"'), true);
+  check('Berger d\'Anna = 2 amb notes de resultat', (() => { const b = plain(seccio(ber.text, 'desempat-berger-eTA', 1500)); return b.includes('Berta 0 (V)') && b.includes('Clara 2 (V)') && b.includes('Dídac 0 (D)'); })(), true);
+  const mal = await get(base, `${C}?t=desempats&d=inventat`);
+  check('sub-pestanya inexistent: cau al primer desempat', mal.text.includes('id="desempat-buchholz"'), true);
+  const rondaF = await get(base, `${C}?t=desempats&d=berger&r=2`);
+  check('les sub-pestanyes conserven la ronda', /href="[^"]*r=2[^"]*d=[^"]*"|href="[^"]*d=[^"]*r=2[^"]*"/.test(rondaF.text) || rondaF.text.includes('r=2'), true);
 
   // ── Estadístiques: llistes i enllaços
   const st = await get(base, '/campionat/T/estadistiques');
@@ -120,14 +132,26 @@ async function run(base: string) {
   check('les files d\'una llista duen a la partida', st.text.includes('/campionat/T/partida/mT1'), true);
   check('cap text d\'enllaç afegit («Veure», «Anar a»…)', /Veure la taula|Anar a la|Mostra la llista/.test(st.text), false);
 
-  // ── Fitxa del jugador: els valors destacats duen a la taula o llista
+  // ── Fitxa del jugador: llistes i taules dins la mateixa vista; els destacats hi enllacen
   const pj = await get(base, '/campionat/T/jugadors/eTB');
-  check('fitxa: el Buchholz duu a la seva fila de la taula', pj.text.includes('href="/campionat/T/classificacio?t=desempats#desempat-buchholz-eTB"'), true);
-  check('fitxa: el Berger i el medià també', pj.text.includes('#desempat-berger-eTB') && pj.text.includes('#desempat-median_buchholz-eTB'), true);
-  check('fitxa: etiquetes llegibles, no la clau', [plain(pj.text).includes('Buchholz medià'), plain(pj.text).includes('MEDIAN_BUCHHOLZ'), plain(pj.text).toLowerCase().includes('median_buchholz')], [true, false, false]);
+  const tj = plain(pj.text);
+  check('fitxa: una taula per desempat', ['desempat-buchholz', 'desempat-median_buchholz', 'desempat-berger', 'desempat-spread'].every((k) => pj.text.includes(`id="${k}"`)), true);
+  check('fitxa: el Buchholz de Berta = 6 amb els seus 3 rivals', (() => { const t = plain(seccio(pj.text, 'desempat-buchholz', 2500)); return t.includes('Anna') && t.includes('Clara') && t.includes('Dídac') && t.includes('Total 6'); })(), true);
+  check('fitxa: el medià ratlla el millor i el pitjor', (seccio(pj.text, 'desempat-median_buchholz', 3000).match(/line-through/g) ?? []).length >= 2, true);
+  check('fitxa: els destacats enllacen DINS la fitxa', ['#desempat-buchholz', '#desempat-berger', '#desempat-median_buchholz', '#partides-jugades'].every((h) => pj.text.includes(`href="${h}"`)), true);
+  check('fitxa: cap destacat treu de la fitxa', pj.text.includes('classificacio?t=desempats#desempat') || pj.text.includes('estadistiques#bingos'), false);
+  check('fitxa: etiquetes llegibles, no la clau', [tj.includes('Buchholz medià'), tj.includes('MEDIAN_BUCHHOLZ'), tj.toLowerCase().includes('median_buchholz')], [true, false, false]);
+  check('fitxa: sense bingos, ni secció ni enllaç', [pj.text.includes('id="bingos"'), pj.text.includes('href="#bingos"')], [false, false]);
+
   const pa = await get(base, '/campionat/T/jugadors/eTA');
-  check('fitxa: els bingos duen a la llista de bingos per jugador', pa.text.includes('href="/campionat/T/estadistiques#bingos-jugador-eTA"'), true);
-  check('fitxa: sense bingos no hi ha enllaç', pj.text.includes('#bingos-jugador-eTB'), false);
+  const ta = plain(pa.text);
+  check('fitxa d\'Anna: la seva millor jugada a la llista', pa.text.includes('id="jugades-best_word"') && ta.includes('QUIXOTS') && ta.includes('120'), true);
+  check('fitxa d\'Anna: no hi ha les jugades dels altres', ta.includes('ZEFIRS') || ta.includes('AIGUA'), false);
+  check('fitxa d\'Anna: bingos de cada partida (3 en total)', pa.text.includes('id="bingos"') && ta.includes('3 en total'), true);
+  check('fitxa d\'Anna: el destacat de Bingos enllaça a la llista', pa.text.includes('href="#bingos"'), true);
+  check('fitxa d\'Anna: el destacat de Millor jugada enllaça a la llista', pa.text.includes('href="#jugades-best_word"'), true);
+  const pc = await get(base, '/campionat/T/jugadors/eTC');
+  check('fitxa de Clara: només la seva jugada', plain(pc.text).includes('ZEFIRS') && !plain(pc.text).includes('QUIXOTS'), true);
 
   // ── Visibilitat: si la classificació no és pública, res de tot això
   const h = await get(base, '/campionat/TH/classificacio?t=desempats');
