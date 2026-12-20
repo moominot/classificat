@@ -9,7 +9,7 @@
 import { generateSwissPairings } from '../methods/swiss';
 import { generateKingOfTheHillPairings } from '../methods/king-of-the-hill';
 import { carryPhaseIdsFor } from '../carry';
-import { withForcedBye } from '../utils/forced-bye';
+import { gamesPlayed, withByeRules, withForcedBye } from '../utils/forced-bye';
 import { generateRoundRobinPairings, bergerSchedule, roundRobinTotalRounds } from '../methods/round-robin';
 import { supportsTableSize, tableSizeError } from '../validation';
 import type {
@@ -444,6 +444,57 @@ console.log('\n=== Bye triat a mà ===');
 
   const fora = run('PX');
   check('jugador que no juga: s\'ignora i avisa', [fora.matches.filter((m) => m.entryIds.length === 1).length, fora.warnings.length], [1, 1]);
+}
+
+console.log('\n=== Bye: evitar qui encara no ha jugat cap partida ===');
+{
+  const phase = makePhase('swiss', SWISS_CONFIG);
+  const entrants = ['P1', 'P2', 'P3', 'P4', 'P5'].map((id) => makeEntrant(id));
+  const standings = entrants.map((e, i) => makeStanding(e.id, i + 1, 5 - i));
+  const jugada = (a: string, b: string, n = 1): PreviousMatch => ({ roundNumber: n, phaseId: 'p', entryIds: [a, b], ranks: [1, 2] });
+  // P5 s'ha incorporat tard: no ha jugat res; la resta, sí
+  const previ: PreviousMatch[] = [jugada('P1', 'P2'), jugada('P3', 'P4')];
+  const ctx = (extra: Partial<PairingContext> = {}, p: PreviousMatch[] = previ): PairingContext => ({
+    ...makeCtx(phase, entrants, standings, p), roundNumber: 2, ...extra,
+  });
+  const bye = (r: { matches: GeneratedMatch[] }) => r.matches.find((m) => m.entryIds.length === 1)?.entryIds[0];
+
+  check('gamesPlayed: compta només partides amb resultat', [gamesPlayed('P1', previ), gamesPlayed('P5', previ)], [1, 0]);
+  check('gamesPlayed: un bye no és una partida', gamesPlayed('P1', [{ roundNumber: 1, phaseId: 'p', entryIds: ['P1'], ranks: [1] }]), 0);
+  check('gamesPlayed: sense resultat no compta', gamesPlayed('P1', [{ roundNumber: 1, phaseId: 'p', entryIds: ['P1', 'P2'], ranks: [null, null] }]), 0);
+
+  check('sense l\'opció: el bye és per al darrer (P5, sense partides)', bye(withByeRules(ctx(), generateSwissPairings)), 'P5');
+
+  const amb = withByeRules(ctx({ avoidByeWithoutGames: true }), generateSwissPairings);
+  check('amb l\'opció: el bye passa al pitjor classificat que ja ha jugat (P4)', bye(amb), 'P4');
+  check('tothom apareix un sol cop', coversEveryone(amb.matches, ['P1', 'P2', 'P3', 'P4', 'P5']), true);
+  check('P5 juga la seva partida', amb.matches.some((m) => m.entryIds.length === 2 && m.entryIds.includes('P5')), true);
+  check('avisa del canvi', [amb.warnings.some((w) => w.type === 'bye_reassigned' && w.message.includes('Jugador P5') && w.message.includes('Jugador P4'))], [true]);
+
+  check('primera ronda (ningú ha jugat): no s\'aplica i no avisa', [
+    bye(withByeRules({ ...ctx({ avoidByeWithoutGames: true }, []), roundNumber: 1 }, generateSwissPairings)),
+    withByeRules({ ...ctx({ avoidByeWithoutGames: true }, []), roundNumber: 1 }, generateSwissPairings).warnings.length,
+  ], ['P5', 0]);
+
+  check('si el director tria el bye, mana ell', bye(withByeRules(ctx({ avoidByeWithoutGames: true, forcedByeEntryId: 'P5' }), generateSwissPairings)), 'P5');
+  check('si el bye ja era d\'algú que ha jugat, no canvia', bye(withByeRules(ctx({ avoidByeWithoutGames: true }, [jugada('P1', 'P2'), jugada('P3', 'P5')]), generateSwissPairings)), 'P5');
+
+  // Entre els que han jugat, abans qui no ha tingut cap bye
+  const ambBye: PreviousMatch[] = [...previ, { roundNumber: 1, phaseId: 'p', entryIds: ['P4'], ranks: [1] }];
+  check('prefereix qui menys byes ha tingut (P3, no P4)', bye(withByeRules(ctx({ avoidByeWithoutGames: true }, ambBye), generateSwissPairings)), 'P3');
+
+  // Nombre parell: no hi ha bye i l'opció no fa res
+  const parell = withByeRules({ ...ctx({ avoidByeWithoutGames: true }), entrants: entrants.slice(0, 4) }, generateSwissPairings);
+  check('nombre parell: cap bye', parell.matches.filter((m) => m.entryIds.length === 1).length, 0);
+
+  // Ningú de la resta ha jugat: no hi ha alternativa i es manté el bye per defecte
+  const ningu: PreviousMatch[] = [{ roundNumber: 1, phaseId: 'p', entryIds: ['P1', 'P2'], ranks: [null, null] }];
+  check('ningú ha jugat de debò: no s\'aplica', bye(withByeRules(ctx({ avoidByeWithoutGames: true }, ningu), generateSwissPairings)), 'P5');
+
+  // Mètodes sense bye triable
+  const rr = makePhase('round_robin', { method: 'round_robin', scope: 'all', tagIds: [], doubleRound: false } as unknown as PhaseConfig);
+  const rrRes = withByeRules({ ...ctx({ avoidByeWithoutGames: true }), phase: rr }, generateRoundRobinPairings);
+  check('totes contra totes: s\'ignora sense petar', Array.isArray(rrRes.matches), true);
 }
 
 console.log(failed === 0 ? '\n✓ Tots els tests passen.\n' : `\n✗ ${failed} fallades.\n`);

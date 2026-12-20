@@ -213,6 +213,7 @@ export default function GenerarAparellaments({
       playing={playing}
       absentIds={absentIds}
       participantsPicker={participantsPicker}
+      roundNumber={roundNumber}
     />
   );
 }
@@ -227,6 +228,7 @@ function AutoAparellaments({
   playing,
   absentIds,
   participantsPicker,
+  roundNumber,
 }: {
   tournamentId: string;
   roundId: string;
@@ -234,6 +236,7 @@ function AutoAparellaments({
   participantsPerMatch: number;
   playing: Jugador[];
   absentIds: Set<string>;
+  roundNumber: number;
   participantsPicker: React.ReactNode;
 }) {
   const router = useRouter();
@@ -251,6 +254,9 @@ function AutoAparellaments({
   const potTriarBye =
     playing.length % 2 === 1 && participantsPerMatch === 2 && method !== 'round_robin' && method !== 'manual';
   const byeForcat = potTriarBye && playing.some((p) => p.id === byeTriat) ? byeTriat : '';
+  // Evita el bye a qui encara no ha jugat cap partida (a la primera ronda no té sentit).
+  const [evitaSensePartides, setEvitaSensePartides] = useState(false);
+  const potEvitarSensePartides = potTriarBye && roundNumber > 1 && !byeForcat;
 
   async function previsualitzar() {
     setLoadingPreview(true);
@@ -278,7 +284,11 @@ function AutoAparellaments({
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ absentEntryIds: [...absentIds], forcedByeEntryId: byeForcat || undefined }),
+        body: JSON.stringify({
+          absentEntryIds: [...absentIds],
+          forcedByeEntryId: byeForcat || undefined,
+          avoidByeWithoutGames: potEvitarSensePartides && evitaSensePartides ? true : undefined,
+        }),
       }
     );
 
@@ -327,6 +337,20 @@ function AutoAparellaments({
               <p className="text-xs text-ink-3">
                 El jugador triat es queda sense partida i la resta s&apos;aparella amb normalitat.
               </p>
+              {potEvitarSensePartides && (
+                <label className="flex items-start gap-2 pt-1.5 text-sm text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={evitaSensePartides}
+                    onChange={(e) => setEvitaSensePartides(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+                  />
+                  <span>
+                    Evita fer bye a qui encara no ha jugat cap partida
+                    <span className="block text-xs text-ink-3">Si el bye li tocaria a algú que s&apos;ha incorporat tard, passa a un jugador que ja ha jugat (el que menys byes ha tingut).</span>
+                  </span>
+                </label>
+              )}
             </div>
           )}
 

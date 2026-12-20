@@ -241,6 +241,12 @@ export interface PairingContext {
    * taules d'1 contra 1 i un mètode automàtic que no sigui totes contra totes.
    */
   forcedByeEntryId?: string | null;
+  /**
+   * No donis el bye a qui encara no ha jugat cap partida (p. ex. qui s'ha
+   * incorporat tard). No s'aplica si el director ha triat el bye, ni quan
+   * ningú ha jugat encara (primera ronda).
+   */
+  avoidByeWithoutGames?: boolean;
   /** Font d'atzar dels sortejos, [0, 1). Per defecte `Math.random`; les proves la fixen. */
   random?: () => number;
 }

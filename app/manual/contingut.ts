@@ -115,6 +115,7 @@ export const MANUAL: Seccio[] = [
         titol: '3. Fes el sorteig',
         text: [
           'Prem **Generar aparellaments**. Primer veuràs l’**ordre de seeding**; revisa’l i confirma.',
+          'Si el nombre de jugadors és senar, algú fa **bye**: pots **triar-lo tu** o deixar-lo en automàtic. En automàtic (a partir de la ronda 2) pots marcar **«Evita fer bye a qui encara no ha jugat cap partida»**: si el bye tocaria a algú que s’ha incorporat tard, passa a un jugador que ja ha jugat (el que menys byes ha tingut) i t’avisa del canvi. A la primera ronda no s’aplica.',
           'Si t’has equivocat, prem **Esborra els aparellaments** i torna-ho a fer (mentre la ronda no estigui tancada).',
         ],
         media: [

@@ -1,4 +1,4 @@
-import type { PairingContext, PairingEngineResult } from '../types';
+import type { PairingContext, PairingEngineResult, PreviousMatch } from '../types';
 import { countByes } from './rematch';
 
 /**
@@ -40,5 +40,63 @@ export function withForcedBye(
       affectedEntryIds: [forced],
     });
   }
+  return result;
+}
+
+/** Partides de veritat jugades (amb més d'un participant i resultat) per una inscripció. */
+export function gamesPlayed(entryId: string, previousMatches: PreviousMatch[]): number {
+  return previousMatches.filter((m) => {
+    if (m.entryIds.length < 2) return false;
+    const i = m.entryIds.indexOf(entryId);
+    return i >= 0 && m.ranks[i] !== null && m.ranks[i] !== undefined;
+  }).length;
+}
+
+/**
+ * Bye triat a mà o bé automàtic **evitant qui encara no ha jugat cap partida**.
+ *
+ * Primer s'aparella com sempre. Si l'únic bye cau a algú sense cap partida
+ * jugada i hi ha jugadors que sí que han jugat, el bye passa al que menys byes
+ * ha tingut (a igualtat, el pitjor classificat) i s'aparella de nou. Si ningú
+ * ha jugat encara (primera ronda) no s'aplica. Si el director ha triat el bye,
+ * mana la seva decisió.
+ */
+export function withByeRules(
+  ctx: PairingContext,
+  run: (ctx: PairingContext) => PairingEngineResult
+): PairingEngineResult {
+  const base = withForcedBye(ctx, run);
+  if (!ctx.avoidByeWithoutGames || ctx.forcedByeEntryId) return base;
+
+  const { method, participantsPerMatch } = ctx.phase;
+  const active = ctx.entrants.filter((e) => e.isActive);
+  if (method === 'manual' || method === 'round_robin') return base;
+  if (participantsPerMatch !== 2 || active.length % 2 !== 1) return base;
+
+  const byes = base.matches.filter((m) => m.entryIds.length === 1);
+  if (byes.length !== 1) return base;
+  const byeId = byes[0].entryIds[0];
+  const games = (id: string) => gamesPlayed(id, ctx.previousMatches);
+  if (games(byeId) > 0) return base;
+
+  const candidats = active.filter((e) => e.id !== byeId && games(e.id) > 0);
+  if (candidats.length === 0) return base; // ningú ha jugat encara: no aplicable
+
+  const rank = new Map(ctx.standings.map((s) => [s.entryId, s.rank]));
+  candidats.sort(
+    (a, b) =>
+      countByes(a.id, ctx.previousMatches) - countByes(b.id, ctx.previousMatches) ||
+      (rank.get(b.id) ?? 9999) - (rank.get(a.id) ?? 9999) ||
+      a.displayName.localeCompare(b.displayName, 'ca')
+  );
+  const alternatiu = candidats[0];
+
+  const result = withForcedBye({ ...ctx, forcedByeEntryId: alternatiu.id }, run);
+  const original = active.find((e) => e.id === byeId);
+  result.warnings.push({
+    type: 'bye_reassigned',
+    message: `${original?.displayName ?? 'Un jugador'} encara no ha jugat cap partida: el bye passa a ${alternatiu.displayName}.`,
+    affectedEntryIds: [byeId, alternatiu.id],
+  });
   return result;
 }
