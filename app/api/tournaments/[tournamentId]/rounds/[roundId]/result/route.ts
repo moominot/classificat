@@ -30,7 +30,7 @@ interface ParticipantInput {
 export async function PUT(req: Request, { params }: Params) {
   const { tournamentId, roundId } = await params;
   const body = await req.json().catch(() => ({}));
-  const { matchId, participants, answers, location, comments, continues } = body as {
+  const { matchId, participants, answers, location, comments, continues, swapSeats } = body as {
     matchId?: string;
     participants?: ParticipantInput[];
     answers?: AnswerInput[];
@@ -38,6 +38,8 @@ export async function PUT(req: Request, { params }: Params) {
     comments?: string;
     /** Per jugador de la taula: continua a la ronda següent? (només si n'hi ha més de previstes) */
     continues?: Record<string, boolean>;
+    /** Intercanvia els seients 1 i 2 (qui ha començat de debò, només per a estadístiques). */
+    swapSeats?: boolean;
   };
 
   if (!matchId) return NextResponse.json({ error: 'Cal matchId' }, { status: 400 });
@@ -127,6 +129,14 @@ export async function PUT(req: Request, { params }: Params) {
       .update(matchParticipants)
       .set({ rank: result.rank, score: result.score, outcome: result.outcome, points: result.points })
       .where(eq(matchParticipants.id, participant.id));
+  }
+
+  if (swapSeats && existingParticipants.length === 2) {
+    const [a, b] = existingParticipants;
+    // L'índex únic (partida, seient) obliga a passar per un seient temporal.
+    await db.update(matchParticipants).set({ seat: -1 }).where(eq(matchParticipants.id, a.id));
+    await db.update(matchParticipants).set({ seat: a.seat }).where(eq(matchParticipants.id, b.id));
+    await db.update(matchParticipants).set({ seat: b.seat }).where(eq(matchParticipants.id, a.id));
   }
 
   await db

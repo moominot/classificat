@@ -105,7 +105,10 @@ export default function FormulariResultatWizard({
   continuaInicial = {},
 }: Props) {
   const router = useRouter();
-  const participants = partida.participants;
+  // A la partida es sorteja manualment qui comença: l'ordre assignat es pot invertir.
+  const [intercanviat, setIntercanviat] = useState(false);
+  const participants =
+    intercanviat && partida.participants.length === 2 ? [...partida.participants].reverse() : partida.participants;
   const [showForm, setShowForm] = useState(!partida.teResultat);
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<Values>(() =>
@@ -202,12 +205,14 @@ export default function FormulariResultatWizard({
         matchId: partida.id,
         participants: participantsPayload,
         answers,
+        ...(intercanviat && participants.length === 2 ? { swapSeats: true } : {}),
         ...(properaRonda !== null ? { continues: continuen } : {}),
       }),
     });
 
     if (res.ok) {
       setShowForm(false);
+      setIntercanviat(false);
       router.refresh();
     } else {
       setError(await readError(res, 'Error en desar el resultat'));
@@ -261,6 +266,16 @@ export default function FormulariResultatWizard({
       </div>
 
       <div className="px-5 pb-5">
+        {partida.participants.length === 2 && step < confirmStepIndex && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => setIntercanviat((v) => !v)}
+            className="mb-3 w-full rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm font-medium text-ink-2 disabled:opacity-50"
+          >
+            ⇅ Intercanvia jugador 1 i 2{intercanviat ? ' (intercanviats)' : ''}
+          </button>
+        )}
         {currentQuestion && (
           <QuestionStep
             question={currentQuestion}
